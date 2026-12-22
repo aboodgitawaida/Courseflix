@@ -26,6 +26,7 @@ import { CompareDrawer } from "@/components/CompareDrawer";
 import { StudyEagle } from "@/components/StudyEagle";
 import { ProgramPickerSheet } from "@/components/ProgramPicker";
 import { MajorProfileSync } from "@/components/MajorProfileSync";
+import { DeviceShortlistSync } from "@/components/DeviceShortlistSync";
 import { INTRO_HEAD_SCRIPT } from "@/lib/intro";
 import { AUTH_HINT_HEAD_SCRIPT } from "@/lib/auth-hint";
 import { NetworkStatusBanner } from "@/components/NetworkStatusBanner";
@@ -221,6 +222,8 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      // Swap the account's list for this device's, so it isn't left up for the next person.
+      else void queryClient.resetQueries({ queryKey: ["shortlist"] });
     });
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
@@ -240,6 +243,7 @@ function RootComponent() {
               <CoursePreviewModal />
               <ProgramPickerSheet />
               <MajorProfileSync />
+              <DeviceShortlistSync />
               <CompareDrawer />
               <StudyEagle />
               <MobileTabBar />

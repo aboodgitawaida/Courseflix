@@ -1,13 +1,12 @@
 import { Star, Plus, Check, GitCompare } from "lucide-react";
-import { toast } from "sonner";
 import { memo, useRef, useState } from "react";
 import { getArt, getBadges, getProgramMatch, type Course } from "@/lib/courses";
 import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useMajor } from "@/hooks/use-major";
-import { useAuth } from "@/hooks/use-auth";
-import { useCourseStats, useShortlist, useToggleShortlist } from "@/lib/ratings";
+import { useSaveCourse } from "@/hooks/use-save-course";
+import { useCourseStats } from "@/lib/ratings";
 import { useSound } from "@/hooks/use-sound";
 import { Burst } from "@/components/Burst";
 import { useCourseRarity } from "@/lib/course-rarity";
@@ -102,15 +101,12 @@ export const CourseCard = memo(function CourseCard({
   const { openPreview, compare, toggleCompare } = useCourseUI();
   const { major } = useMajor();
   const match = getProgramMatch(course, major);
-  const { signedIn } = useAuth();
-  const { data: saved = [] } = useShortlist();
-  const toggle = useToggleShortlist();
+  const { saved: inList, toggleSaved, saving } = useSaveCourse(course.code);
   const { data: stats } = useCourseStats(course.code);
   const rarityInfo = useCourseRarity(course.code);
   const { rarity } = rarityInfo;
   const displayRating = hasEnoughReviews(stats) ? stats.avg_rating : null;
   const reviewCount = stats?.rating_count ?? 0;
-  const inList = (saved as string[]).includes(course.code);
   const inCompare = compare.includes(course.code);
   const cardRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -158,21 +154,7 @@ export const CourseCard = memo(function CourseCard({
 
   async function onAdd(e: React.MouseEvent) {
     e.stopPropagation();
-    if (!signedIn) {
-      toast.error("Sign in to save courses");
-      return;
-    }
-    try {
-      await toggle.mutateAsync({ code: course.code, saved: inList });
-      if (!inList) setBurst((n) => n + 1);
-      toast.success(
-        inList
-          ? `${course.code} removed from your shortlist`
-          : `${course.code} added to your shortlist`,
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update shortlist");
-    }
+    if (await toggleSaved()) setBurst((n) => n + 1);
   }
 
   return (
@@ -230,9 +212,9 @@ export const CourseCard = memo(function CourseCard({
           </button>
           <button
             onClick={onAdd}
-            disabled={toggle.isPending}
+            disabled={saving}
             aria-label={`${inList ? "Remove" : "Add"} ${course.code} ${inList ? "from" : "to"} shortlist`}
-            aria-busy={toggle.isPending}
+            aria-busy={saving}
             className={`relative grid h-10 w-10 place-items-center rounded-full border lg:h-7 lg:w-7 border-white/[0.12] bg-white/[0.08] transition active:scale-[0.95] disabled:cursor-wait disabled:opacity-60 ${inList ? "bg-brand text-primary-foreground" : "hover:bg-white/[0.12]"}`}
           >
             {inList ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}

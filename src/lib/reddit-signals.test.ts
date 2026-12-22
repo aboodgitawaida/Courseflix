@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getRedditSignal } from "./reddit-signals";
+import { getRedditOpinion, getRedditSignal, redditLean } from "./reddit-signals";
 
 describe("getRedditSignal", () => {
   it("marks mostly-easy courses with enough opinions", () => {
@@ -23,5 +23,18 @@ describe("getRedditSignal", () => {
     expect(getRedditSignal("MAT135")).toBeNull();
     expect(getRedditSignal("PSY202")).toBeNull();
     expect(getRedditSignal("XXX999")).toBeNull();
+  });
+  it("still reports a split when there are enough opinions", () => {
+    expect(getRedditOpinion("CSC108H5")).toEqual({
+      kind: "split",
+      percent: 58,
+      votes: 130,
+      easy: 76,
+      hard: 54,
+    });
+    expect(redditLean(getRedditOpinion("CSC108H5")!)).toBe("58% easy");
+    expect(redditLean(getRedditOpinion("ECO101H5")!)).toBe("50/50");
+    expect(getRedditOpinion("PHY100H5")?.kind).toBe("easy");
+    expect(getRedditOpinion("PSY202")).toBeNull();
   });
 });

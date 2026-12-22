@@ -2,13 +2,16 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Check, Copy, ExternalLink, Plus, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { getArt, getBadges, getCourse, getProgramMatch } from "@/lib/courses";
+import { countUnlocks, getArt, getBadges, getCourse, getProgramMatch } from "@/lib/courses";
+import { getCourseFacts } from "@/lib/course-facts";
+import { getRedditOpinion } from "@/lib/reddit-signals";
+import { CourseFacts } from "./CourseFacts";
 import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useMajor } from "@/hooks/use-major";
 import { getMajor } from "@/lib/majors";
-import { useAuth } from "@/hooks/use-auth";
-import { useCourseStats, useShortlist, useToggleShortlist } from "@/lib/ratings";
+import { useSaveCourse } from "@/hooks/use-save-course";
+import { useCourseStats } from "@/lib/ratings";
 import { useCourseDescription } from "@/lib/course-description";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
 import { PrereqTree } from "./PrereqTree";
@@ -22,17 +25,14 @@ import { RarityFx, RedditSays } from "./RarityFx";
 export function CoursePreviewModal() {
   const { previewCode, closePreview } = useCourseUI();
   const { major } = useMajor();
-  const { signedIn } = useAuth();
-  const { data: saved = [] } = useShortlist();
-  const toggle = useToggleShortlist();
 
   const course = previewCode ? getCourse(previewCode) : undefined;
+  const { saved: inList, toggleSaved } = useSaveCourse(course?.code ?? "");
   const description = useCourseDescription(course?.code);
   const { data: stats } = useCourseStats(course?.code ?? "");
   const open = !!course;
   const art = getArt(course?.subject ?? "");
   const [imageSrc, setImageSrc] = useState(() => getCourseImage(course?.subject ?? ""));
-  const inList = course ? (saved as string[]).includes(course.code) : false;
   const match = course ? getProgramMatch(course, major) : null;
   const hasStudentData = hasEnoughReviews(stats);
   const reviewCount = stats?.rating_count ?? 0;
@@ -56,30 +56,15 @@ export function CoursePreviewModal() {
     if (course) recordSubjectInterest(course.subject);
   }, [course]);
 
-  async function onShortlist() {
-    if (!course) return;
-    if (!signedIn) {
-      toast.error("Sign in to save courses");
-      return;
-    }
-    try {
-      await toggle.mutateAsync({ code: course.code, saved: inList });
-      toast.success(inList ? `${course.code} removed` : `${course.code} added to your shortlist`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update shortlist");
-    }
-  }
-
   return (
     <Dialog open={open} onOpenChange={(v) => !v && closePreview()}>
       <DialogContent
         className="max-w-3xl overflow-hidden border-white/10 bg-[#121216] p-0 shadow-2xl shadow-brand/10 sm:rounded-[2rem]"
-        // The Study Eagle sits above the preview with a summary of this course;
-        // tapping it shouldn't count as a click outside that closes the preview.
+        // The Study Eagle and messages sit above the preview; tapping one shouldn't count as a click outside that closes the preview.
         onInteractOutside={(event) => {
           if (
             (event.target as Element | null)?.closest?.(
-              ".study-eagle, .study-eagle-tuck, .study-eagle-panel",
+              ".study-eagle, .study-eagle-tuck, .study-eagle-panel, [data-sonner-toaster]",
             )
           ) {
             event.preventDefault();
@@ -146,7 +131,7 @@ export function CoursePreviewModal() {
             <div className="space-y-6 p-6">
               <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={onShortlist}
+                  onClick={() => void toggleSaved()}
                   className="shine inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-brand/30 transition hover:bg-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#121216]"
                 >
                   {inList ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -186,35 +171,24 @@ export function CoursePreviewModal() {
                 {description}
               </p>
 
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat
-                  label="Rating"
-                  value={
-                    hasStudentData ? `${displayRating}/5` : reviewCount ? "Too few yet" : "No data"
-                  }
+              {hasStudentData ? (
+                <div className="grid grid-cols-3 gap-3">
+                  <Stat label="Rating" value={`${displayRating}/5`} />
+                  <Stat label="Difficulty" value={`${displayDifficulty}/5`} />
+                  <Stat label="Workload" value={`${displayWorkload}/5`} />
+                </div>
+              ) : (
+                // Class hours have their own line below.
+                <CourseFacts
+                  compact
+                  facts={getCourseFacts({
+                    reddit: getRedditOpinion(course.code),
+                    people: [],
+                    hours: "",
+                    unlocks: countUnlocks(course.code),
+                  })}
                 />
-                <Stat
-                  label="Difficulty"
-                  value={
-                    hasStudentData
-                      ? `${displayDifficulty}/5`
-                      : reviewCount
-                        ? "Too few yet"
-                        : "No data"
-                  }
-                />
-                <Stat
-                  label="Workload"
-                  value={
-                    hasStudentData
-                      ? `${displayWorkload}/5`
-                      : reviewCount
-                        ? "Too few yet"
-                        : "No data"
-                  }
-                />
-                <Stat label="Assessment data" value="Not verified" />
-              </div>
+              )}
 
               <div>
                 <h3 className="font-display text-lg font-bold">Contact hours</h3>

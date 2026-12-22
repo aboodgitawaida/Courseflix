@@ -1,6 +1,7 @@
 import { getCourse, type Course } from "@/lib/courses";
 import type { RatingStatsRow } from "@/lib/ratings";
-import { MIN_REVIEWS_TO_QUOTE } from "@/lib/review-threshold";
+import { getRedditOpinion, redditLean } from "@/lib/reddit-signals";
+import { MIN_REVIEWS_TO_QUOTE, hasEnoughReviews } from "@/lib/review-threshold";
 
 /** One sentence about what students said, from the review averages. */
 export function statsSentence(stats: RatingStatsRow | null | undefined): string {
@@ -18,7 +19,17 @@ export function statsSentence(stats: RatingStatsRow | null | undefined): string 
 
 /** The summary the main chat streams: what the course is, then what students said. */
 export function courseSummary(code: string, about: string, stats?: RatingStatsRow | null) {
-  return `${code}: ${about} ${statsSentence(stats)}`;
+  const reddit = hasEnoughReviews(stats) ? "" : redditSentence(code);
+  return `${code}: ${about} ${reddit || statsSentence(stats)}`;
+}
+
+/** What Reddit says, for a course our own students haven't reviewed enough. */
+function redditSentence(code: string): string {
+  const opinion = getRedditOpinion(code);
+  if (!opinion) return "";
+  return opinion.kind === "split"
+    ? `Reddit is split on it: ${redditLean(opinion)} from ${opinion.votes} opinions.`
+    : `Reddit mostly calls it ${opinion.kind}: ${opinion.percent}% of ${opinion.votes} opinions.`;
 }
 
 /** What you need before this course, in one line. */

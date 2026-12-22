@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Feather, Flame } from "lucide-react";
+import { ChevronDown, Feather, Flame, Scale } from "lucide-react";
 import type { CourseRarity, Rarity } from "@/lib/course-rarity";
+import { redditLean } from "@/lib/reddit-signals";
 
 // Each tier has its own particle field: gold twinkles in place, red embers rise and fade.
 // Positions are fixed so server and client render the same markup.
@@ -75,7 +76,16 @@ function HowWeKnow({ info, code }: { info: CourseRarity; code?: string }) {
         <p>
           We read the r/UTM and r/UofT comments we&apos;ve found that mention <b>{name}</b>. Out of{" "}
           <b>{signal.votes}</b> people who said whether it was easy or hard,{" "}
-          <b>{signal.percent}%</b> said it was <b>{signal.kind}</b>.
+          {signal.kind === "split" ? (
+            <>
+              <b>{signal.easy}</b> said easy and <b>{signal.hard}</b> said hard, so there&apos;s no
+              clear answer.
+            </>
+          ) : (
+            <>
+              <b>{signal.percent}%</b> said it was <b>{signal.kind}</b>.
+            </>
+          )}
         </p>
         <div
           className="reddit-says-bar"
@@ -110,7 +120,7 @@ function HowWeKnow({ info, code }: { info: CourseRarity; code?: string }) {
 }
 
 /**
- * "Reddit says: easy" pill, styled for the tier. Renders nothing without real data.
+ * "Reddit says: easy" pill, styled for the tier, or neutral when Reddit is split. Renders nothing without real data.
  * Click it and it grows a panel that shows where the verdict comes from.
  */
 export function RedditSays({
@@ -147,8 +157,9 @@ export function RedditSays({
     };
   }, [open]);
 
-  if (!info.rarity || !info.verdict) return null;
-  const Icon = info.rarity === "gold" ? Feather : Flame;
+  if (!info.verdict) return null;
+  const tone = info.rarity ?? "split";
+  const Icon = tone === "gold" ? Feather : tone === "red" ? Flame : Scale;
   return (
     // The pill sits inside clickable cards, so clicks and keys stop here instead of opening
     // the course preview.
@@ -163,14 +174,15 @@ export function RedditSays({
         aria-expanded={open}
         aria-label={`${info.source} says ${info.verdict}. How we find this out`}
         onClick={() => setOpen((v) => !v)}
-        className={`reddit-says reddit-says-btn reddit-says-${info.rarity} reddit-says-${size}`}
+        className={`reddit-says reddit-says-btn reddit-says-${tone} reddit-says-${size}`}
       >
         <Icon className="reddit-says-icon" aria-hidden="true" />
         <span className="reddit-says-source">{info.source} says</span>
         <span className="reddit-says-verdict">{info.verdict}</span>
         {info.signal && info.source === "Reddit" && (
           <span className="reddit-says-meta">
-            {info.signal.percent}%<span className="sr-only"> of {info.signal.votes} opinions</span>
+            {info.signal.kind === "split" ? redditLean(info.signal) : `${info.signal.percent}%`}
+            <span className="sr-only"> of {info.signal.votes} opinions</span>
           </span>
         )}
         <ChevronDown
@@ -179,9 +191,7 @@ export function RedditSays({
         />
       </button>
       {open && (
-        <div
-          className={`reddit-says-panel reddit-says-panel-${info.rarity} reddit-says-panel-${size}`}
-        >
+        <div className={`reddit-says-panel reddit-says-panel-${tone} reddit-says-panel-${size}`}>
           <div className="reddit-says-panel-title">How we find this out</div>
           <HowWeKnow info={info} code={code} />
         </div>

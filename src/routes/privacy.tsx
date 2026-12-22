@@ -46,16 +46,16 @@ function PrivacyPage() {
             policy.
           </span>
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: October 16, 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: December 22, 2026</p>
 
         <div className="mt-8 space-y-8 text-sm leading-7 text-muted-foreground">
           <Section title="The short version">
             <p>
-              You can browse every course without an account. If you sign up, we keep what you need
-              to use the site: your email, your profile, the courses you save, your reviews and your
-              friends. Reviews are shown without your name. We don&apos;t sell your information,
-              show ads, or use advertising trackers. You can delete your account and its data at any
-              time from Settings.
+              You can browse and save courses without an account. If you sign up, we keep what you
+              need to use the site: your email, your profile, the courses you save, your reviews and
+              your friends. Reviews are shown without your name. We don&apos;t sell your
+              information, show ads, or use advertising trackers. You can delete your account and
+              its data at any time from Settings.
             </p>
           </Section>
 
@@ -139,6 +139,11 @@ function PrivacyPage() {
               subjects you browse most (used to suggest a program), dismissed prompts, and the link
               or campaign that first brought you to the site. This information stays in your browser
               and is not sent to us. Clearing your site data removes it.
+            </p>
+            <p>
+              If you save courses without an account, that list also stays in your browser. If you
+              later sign in on the same browser, those courses are added to your account and the
+              copy in your browser is removed.
             </p>
           </Section>
 
