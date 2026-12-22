@@ -12,6 +12,10 @@ npm run dev
 
 Before pushing: `npm run check` (typecheck, lint, formatting and tests). CI runs the same checks, plus a production build, on every pull request.
 
+## Refreshing instructors and terms
+
+`npm run timetable` pulls the current sections and published instructors from the U of T Timetable Builder and rewrites `src/lib/course-instructors.ts` and `src/lib/term-offerings.ts` (which courses run in which term, used by the term filter and the badge on course pages). It takes a few seconds and saves nothing if a page fails to load. Run it at the start of each term, and again if instructors change. For a new academic year, update `TERMS` at the top of `scripts/fetch-timetable.mjs` first, newest term first.
+
 ## Database changes
 
 Vercel does not apply Supabase migrations. After merging anything in `supabase/migrations/`, review the new files and run them by hand in the Supabase SQL Editor, oldest first. Never run `supabase db push` or `supabase db reset` against production.

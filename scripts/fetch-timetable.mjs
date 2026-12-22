@@ -1,0 +1,178 @@
+// Refreshes src/lib/course-instructors.ts and src/lib/term-offerings.ts from the public
+// U of T Timetable Builder. Only course codes, terms, sections and published instructor
+// names are kept. Run it each term, and again when instructors change:
+//   npm run timetable
+import { readFileSync, writeFileSync } from "node:fs";
+
+const API = "https://api.easi.utoronto.ca/ttb/getPageableCourses";
+// Newest first: that is the order terms are shown on the site.
+const TERMS = [
+  { session: "20271", label: "Winter 2027" },
+  { session: "20269", label: "Fall 2026" },
+];
+const FULL_YEAR = "Full year";
+const PAGE_SIZE = 100;
+const PARALLEL = 4; // gentle on a university server
+
+const root = new URL("../", import.meta.url);
+
+async function page(n, attempt = 1) {
+  const res = await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({
+      courseCodeAndTitleProps: { courseCode: "", courseTitle: "", courseSectionCode: "" },
+      departmentProps: [],
+      campuses: [],
+      sessions: [...TERMS.map((t) => t.session), "20269-20271"],
+      requirementProps: [],
+      instructor: "",
+      courseLevels: [],
+      deliveryModes: [],
+      dayPreferences: [],
+      timePreferences: [],
+      divisions: ["ERIN"],
+      creditWeights: [],
+      availableSpace: false,
+      waitListable: false,
+      page: n,
+      pageSize: PAGE_SIZE,
+      direction: "asc",
+    }),
+  }).catch((error) => ({ ok: false, status: error.message }));
+  if (!res.ok) {
+    if (attempt >= 3) throw new Error(`Timetable page ${n} failed: ${res.status}`);
+    await new Promise((r) => setTimeout(r, 1000 * attempt));
+    return page(n, attempt + 1);
+  }
+  return (await res.json()).payload.pageableCourse;
+}
+
+const first = await page(1);
+const size = first.courses.length;
+const pages = Math.ceil(first.total / size);
+const courses = [...first.courses];
+let next = 2;
+await Promise.all(
+  Array.from({ length: PARALLEL }, async () => {
+    while (next <= pages) courses.push(...(await page(next++)).courses);
+  }),
+);
+const uniqueIds = new Set(courses.map((c) => c.id));
+if (uniqueIds.size !== first.total)
+  throw new Error(
+    `Expected ${first.total} timetable entries, got ${uniqueIds.size}. Nothing saved.`,
+  );
+
+const known = new Set(
+  [
+    ...readFileSync(new URL("src/lib/utm-catalog.ts", root), "utf8").matchAll(/^ {2}\["(\w+)"/gm),
+  ].map((m) => m[1]),
+);
+
+const offered = new Map(TERMS.map((t) => [t.label, new Set()]));
+const fullYear = new Set();
+const instructors = {};
+const unknown = new Set();
+for (const course of courses) {
+  if (course.cancelInd === "Y") continue;
+  if (!known.has(course.code)) {
+    unknown.add(course.code);
+    continue;
+  }
+  const live = course.sections.filter((s) => s.cancelInd !== "Y");
+  if (live.length === 0) continue;
+  // A full-year course lists both sessions. It starts in the fall, so nobody can pick it
+  // up in January: keep it out of the winter list.
+  const wholeYear = TERMS.every((t) => course.sessions.includes(t.session));
+  const labels = wholeYear
+    ? [FULL_YEAR]
+    : TERMS.filter((t) => course.sessions.includes(t.session)).map((t) => t.label);
+  for (const label of labels) {
+    (offered.get(label) ?? fullYear).add(course.code);
+    // Courses without lectures (studios, labs, seminars) name whoever runs those sections.
+    const lectures = live.filter((s) => s.type === "Lecture");
+    for (const section of lectures.length > 0 ? lectures : live) {
+      for (const person of section.instructors ?? []) {
+        const name = `${person.firstName ?? ""} ${person.lastName ?? ""}`
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!name) continue;
+        const list = (instructors[course.code] ??= []);
+        const entry = list.find((i) => i.name === name && i.term === label);
+        const code = section.name.replace(/\s+/g, "");
+        if (!entry) list.push({ name, term: label, sections: [code] });
+        else if (!entry.sections.includes(code)) entry.sections.push(code);
+      }
+    }
+  }
+}
+
+// Winter, then full-year courses, then fall.
+const order = (label) => (label === FULL_YEAR ? 0.5 : TERMS.findIndex((t) => t.label === label));
+const sorted = Object.fromEntries(
+  Object.keys(instructors)
+    .sort()
+    .map((code) => [
+      code,
+      instructors[code]
+        .map((i) => ({ ...i, sections: i.sections.sort() }))
+        .sort(
+          (a, b) =>
+            order(a.term) - order(b.term) ||
+            a.sections[0].localeCompare(b.sections[0]) ||
+            a.name.localeCompare(b.name),
+        ),
+    ]),
+);
+
+const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+const union = TERMS.map((t) => JSON.stringify(t.label)).join(" | ");
+writeFileSync(
+  new URL("src/lib/course-instructors.ts", root),
+  `// Generated by scripts/fetch-timetable.mjs from the official U of T Timetable Builder.
+// Names are included only when the live timetable publishes them for a section.
+// Instructor assignments can change: re-run \`npm run timetable\` each term.
+import type { FULL_YEAR, Term } from "./term-offerings";
+
+export type PublishedInstructor = {
+  name: string;
+  term: Term | typeof FULL_YEAR;
+  sections: string[];
+};
+
+export const PUBLISHED_INSTRUCTORS: Record<string, PublishedInstructor[]> = ${JSON.stringify(sorted, null, 2)};
+`,
+);
+writeFileSync(
+  new URL("src/lib/term-offerings.ts", root),
+  `// Generated by scripts/fetch-timetable.mjs from the official U of T Timetable Builder.
+// Which catalogue courses start in each term, and which run from fall to winter.
+export type Term = ${union};
+
+/** Newest first. */
+export const TERMS: Term[] = ${JSON.stringify(TERMS.map((t) => t.label))};
+export const FULL_YEAR = "${FULL_YEAR}";
+export const TIMETABLE_RETRIEVED = "${day}";
+
+export const OFFERED: Record<Term, ReadonlySet<string>> = {
+${TERMS.map(
+  ({ label }) =>
+    `  ${JSON.stringify(label)}: new Set(\n    ${JSON.stringify([...offered.get(label)].sort().join(" "))}.split(" "),\n  ),`,
+).join("\n")}
+};
+
+export const RUNS_FULL_YEAR: ReadonlySet<string> = new Set(
+  ${JSON.stringify([...fullYear].sort().join(" "))}.split(" "),
+);
+`,
+);
+
+console.log(`Full year: ${fullYear.size} courses`);
+for (const [label, codes] of offered) console.log(`${label}: ${codes.size} courses`);
+console.log(`Courses with a published instructor: ${Object.keys(sorted).length}`);
+console.log(
+  `In the timetable but not the catalogue: ${unknown.size}`,
+  [...unknown].slice(0, 10).join(" "),
+);

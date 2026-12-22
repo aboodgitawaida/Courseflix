@@ -6,6 +6,7 @@ pnpm-lock.yaml
 package-lock.json
 routeTree.gen.ts
 src/lib/course-instructors.ts
+src/lib/term-offerings.ts
 src/lib/utm-catalog.ts
 src/lib/professor-ratings.ts
 src/lib/course-descriptions.ts
