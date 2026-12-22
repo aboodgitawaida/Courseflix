@@ -387,7 +387,8 @@ export function HeroDeck({
 
       {n > 1 && (
         <div className="mt-6 flex items-center justify-between gap-4 px-1">
-          <div className="flex items-center gap-1.5">
+          {/* Each dot sits in a 24px button, so it can be tapped on a phone. */}
+          <div className="-ml-2 flex items-center">
             {courses.map((c, i) => (
               <button
                 key={c.code}
@@ -398,10 +399,14 @@ export function HeroDeck({
                   setInteracted(true);
                   if (i !== index % n) onIndexChange(i);
                 }}
-                className={`h-1.5 rounded-full transition-all duration-500 ${
-                  i === index % n ? "w-7 bg-brand" : "w-1.5 bg-white/25 hover:bg-white/50"
-                }`}
-              />
+                className="group grid h-6 min-w-6 place-items-center"
+              >
+                <span
+                  className={`h-1.5 rounded-full transition-all duration-500 ${
+                    i === index % n ? "w-7 bg-brand" : "w-1.5 bg-white/25 group-hover:bg-white/50"
+                  }`}
+                />
+              </button>
             ))}
           </div>
           <div className="flex items-center gap-2">
