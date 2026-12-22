@@ -28,6 +28,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "hooks:install": "git config core.hooksPath .githooks",
     "sitemap": "node scripts/generate-sitemap.mjs",
+    "timetable": "node scripts/fetch-timetable.mjs",
     "reddit-reviews": "node scripts/scrape-reddit-reviews.mjs",
     "reddit-context": "node scripts/add-reddit-context.mjs",
     "reddit-classify": "node scripts/classify-reddit-reviews.mjs",
@@ -85,7 +86,7 @@
     "prettier": "^3.9.10",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.5",
+    "vite": "^8.3.8",
     "vitest": "^5.0.5"
   },
   "overrides": {
