@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Check, Copy, ExternalLink, Plus, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { getArt, getBadges, getCourse, getProgramMatch } from "@/lib/courses";
+import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useMajor } from "@/hooks/use-major";
 import { getMajor } from "@/lib/majors";
@@ -33,7 +34,8 @@ export function CoursePreviewModal() {
   const [imageSrc, setImageSrc] = useState(() => getCourseImage(course?.subject ?? ""));
   const inList = course ? (saved as string[]).includes(course.code) : false;
   const match = course ? getProgramMatch(course, major) : null;
-  const hasStudentData = Boolean(stats?.rating_count);
+  const hasStudentData = hasEnoughReviews(stats);
+  const reviewCount = stats?.rating_count ?? 0;
   const displayRating = hasStudentData ? stats!.avg_rating.toFixed(1) : "—";
   const displayDifficulty = hasStudentData ? stats!.avg_difficulty.toFixed(1) : "—";
   const displayWorkload = hasStudentData ? stats!.avg_workload.toFixed(1) : "—";
@@ -130,7 +132,9 @@ export function CoursePreviewModal() {
                   <span className="text-white/70">
                     {hasStudentData
                       ? `${stats!.pct_would_take_again}% would retake`
-                      : "No student data yet"}
+                      : reviewCount
+                        ? `${reviewCountLabel(reviewCount)} so far`
+                        : "No student data yet"}
                   </span>
                   <span className="flex items-center gap-1 font-semibold text-brand">
                     <Star className="h-3 w-3 fill-current" /> {displayRating}
@@ -183,14 +187,31 @@ export function CoursePreviewModal() {
               </p>
 
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat label="Rating" value={hasStudentData ? `${displayRating}/5` : "No data"} />
+                <Stat
+                  label="Rating"
+                  value={
+                    hasStudentData ? `${displayRating}/5` : reviewCount ? "Too few yet" : "No data"
+                  }
+                />
                 <Stat
                   label="Difficulty"
-                  value={hasStudentData ? `${displayDifficulty}/5` : "No data"}
+                  value={
+                    hasStudentData
+                      ? `${displayDifficulty}/5`
+                      : reviewCount
+                        ? "Too few yet"
+                        : "No data"
+                  }
                 />
                 <Stat
                   label="Workload"
-                  value={hasStudentData ? `${displayWorkload}/5` : "No data"}
+                  value={
+                    hasStudentData
+                      ? `${displayWorkload}/5`
+                      : reviewCount
+                        ? "Too few yet"
+                        : "No data"
+                  }
                 />
                 <Stat label="Assessment data" value="Not verified" />
               </div>

@@ -18,6 +18,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { makeCourseSummary } from "@/lib/course-summary";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { COURSES, getCourse, type Course } from "@/lib/courses";
 import { loadDescriptions, peekDescriptions } from "@/lib/course-description";
@@ -961,57 +962,6 @@ function isCompact() {
 /** Extra clearance for the mobile tab bar (shown below the lg breakpoint). */
 function tabBarClearance() {
   return isCompact() ? 84 : 0;
-}
-
-function makeCourseSummary(course: Course, rawDescription: string) {
-  const description = rawDescription
-    .replace(/\s+/g, " ")
-    .replace(/\s*(?:\.\.\.|…)\s*$/, "")
-    .replace(/^\([^)]*\)\s*/i, "")
-    .trim();
-  const lead = description.split(/(?<=[.!?])\s+/)[0] ?? description;
-  const cleanedLead = lead
-    .replace(
-      /^this course (?:will )?(?:introduces?|explores?|examines?|surveys?)\s+(?:students to\s+)?/i,
-      "",
-    )
-    .replace(/^(?:an?|the)\s+introduction to\s+/i, "")
-    .replace(/^topics include\s+/i, "")
-    .replace(/^this is\s+/i, "")
-    .replace(/[.!?]+$/, "")
-    .trim();
-  const introFocus = course.title
-    .replace(/^(?:an?|the)\s+/i, "")
-    .replace(/^introduction to\s+/i, "")
-    .replace(/^topics in\s+/i, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[.!?]+$/, "");
-  const summary =
-    /^anthropology is the global and holistic study of human biology and behaviour/i.test(lead)
-      ? `Students will explore ${introFocus.toLowerCase()}, including human biology, behaviour, and the study of human societies`
-      : cleanedLead;
-  if (!summary) return "Course details are available on the course page.";
-
-  // Use a complete thought only. A shorter title-based sentence is more useful
-  // than cutting a catalog sentence off mid-idea.
-  const maxLength = 150;
-  const firstFocus = cleanedLead
-    .split(/[,;:]/)[0]
-    .replace(/^(?:the elements of|the study of)\s+/i, "")
-    .trim();
-  const focusedSummary = `Students will explore ${lowercaseFirst(firstFocus)}`;
-  const completeSummary =
-    summary.length <= maxLength
-      ? summary
-      : focusedSummary.length <= maxLength
-        ? focusedSummary
-        : `Students will explore ${introFocus.toLowerCase()}`;
-  return `${lowercaseFirst(completeSummary).replace(/[.!?]+$/, "")}.`;
-}
-
-function lowercaseFirst(value: string) {
-  return value.charAt(0).toLowerCase() + value.slice(1);
 }
 
 function getCurrentCourse(pathname: string): Course | undefined {

@@ -1,10 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { SUBJECTS, type Course } from "@/lib/courses";
+import { COURSES, SUBJECTS, type Course } from "@/lib/courses";
 import { ArrowRight, Search } from "lucide-react";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { prefersReducedMotion } from "@/hooks/use-reveal";
 import { HeroDeck } from "./HeroDeck";
-import { ADVERTISED_COURSE_COUNT } from "@/lib/site";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const HEADLINE: Array<{ text: string; accent?: boolean }> = [
@@ -18,7 +17,7 @@ const HEADLINE: Array<{ text: string; accent?: boolean }> = [
   { text: "watch.", accent: true },
 ];
 
-function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
+function CountUp({ value }: { value: number }) {
   const [n, setN] = useState(value);
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return;
@@ -34,12 +33,7 @@ function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value]);
-  return (
-    <span className="tabular-nums">
-      {n}
-      {suffix}
-    </span>
-  );
+  return <span className="tabular-nums">{n.toLocaleString("en-CA")}</span>;
 }
 
 function Magnetic({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -165,7 +159,7 @@ export function Hero({ deck, major }: { deck: Course[]; major: string }) {
                 Courses
               </dt>
               <dd className="mt-1 font-mega text-2xl font-bold md:text-3xl">
-                <CountUp value={ADVERTISED_COURSE_COUNT} suffix="+" />
+                <CountUp value={COURSES.length} />
               </dd>
             </div>
             <div>

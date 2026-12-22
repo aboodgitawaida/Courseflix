@@ -1,8 +1,6 @@
 import { getCourse, type Course } from "@/lib/courses";
 import type { RatingStatsRow } from "@/lib/ratings";
-
-/** Reviews needed before the eagle quotes a course's averages. */
-export const MIN_REVIEWS_TO_QUOTE = 3;
+import { MIN_REVIEWS_TO_QUOTE } from "@/lib/review-threshold";
 
 /** One sentence about what students said, from the review averages. */
 export function statsSentence(stats: RatingStatsRow | null | undefined): string {

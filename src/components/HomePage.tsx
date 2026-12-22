@@ -111,7 +111,7 @@ export function HomePage() {
             {studentBirds && <CourseRail rail={studentBirds} index={0} gold />}
             {rails.map((r, index) => (
               <Fragment key={r.title}>
-                <CourseRail rail={r} index={index} />
+                <CourseRail rail={r} index={index} progressive />
                 {index === 0 && <ProgramPromptCard />}
               </Fragment>
             ))}

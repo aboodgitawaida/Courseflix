@@ -2,6 +2,7 @@ import { Star, Plus, Check, GitCompare } from "lucide-react";
 import { toast } from "sonner";
 import { memo, useRef, useState } from "react";
 import { getArt, getBadges, getProgramMatch, type Course } from "@/lib/courses";
+import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useMajor } from "@/hooks/use-major";
@@ -107,7 +108,8 @@ export const CourseCard = memo(function CourseCard({
   const { data: stats } = useCourseStats(course.code);
   const rarityInfo = useCourseRarity(course.code);
   const { rarity } = rarityInfo;
-  const displayRating = stats?.rating_count ? stats.avg_rating : null;
+  const displayRating = hasEnoughReviews(stats) ? stats.avg_rating : null;
+  const reviewCount = stats?.rating_count ?? 0;
   const inList = (saved as string[]).includes(course.code);
   const inCompare = compare.includes(course.code);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -181,7 +183,7 @@ export const CourseCard = memo(function CourseCard({
       onPointerLeave={onPointerLeave}
       role="button"
       tabIndex={0}
-      aria-label={`${course.code}, ${course.title}${displayRating === null ? ", no student rating yet" : `, rated ${displayRating.toFixed(1)} out of 5`}${rarityInfo.detail ? `, ${rarityInfo.detail}` : ""}`}
+      aria-label={`${course.code}, ${course.title}${displayRating === null ? (reviewCount ? `, ${reviewCountLabel(reviewCount)}` : ", no student rating yet") : `, rated ${displayRating.toFixed(1)} out of 5`}${rarityInfo.detail ? `, ${rarityInfo.detail}` : ""}`}
       onClick={() => openPreview(course.code)}
       onKeyDown={(e) => {
         // Keys pressed on the save/compare buttons inside the card belong to them.
@@ -251,7 +253,11 @@ export const CourseCard = memo(function CourseCard({
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <span className="flex items-center gap-1 text-xs font-semibold text-brand">
           <Star className="h-3 w-3 fill-current" />{" "}
-          {displayRating === null ? "—" : displayRating.toFixed(1)}
+          {displayRating !== null
+            ? displayRating.toFixed(1)
+            : reviewCount
+              ? reviewCountLabel(reviewCount)
+              : "—"}
         </span>
         {match !== null && (
           <span className="rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">

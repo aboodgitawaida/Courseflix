@@ -1,6 +1,7 @@
 import { CATALOG } from "./utm-catalog";
 import { MAJORS, type Major } from "./majors";
 import { getRedditSignal } from "./reddit-signals";
+import { OFFERED, TERMS } from "./term-offerings";
 
 export type CourseTag =
   | "Bird"
@@ -218,6 +219,66 @@ for (const c of COURSES) {
 export const getNextSteps = (code: string) =>
   (unlockedBy.get(code.toUpperCase()) ?? []).slice(0, 6);
 
+/**
+ * Courses to suggest on a course's page: same subject and a similar level first, then
+ * what it leads to, then the same area. At most four share its subject, so there is
+ * always something from outside it.
+ */
+export function getRelatedCourses(course: Course, n = 6): Course[] {
+  const next = new Set(unlockedBy.get(course.code) ?? []);
+  const running = OFFERED[TERMS[0]!];
+  const number = courseNumber(course);
+  const score = (c: Course, sharesProgram: boolean) => {
+    const levels = Math.abs(c.level - course.level);
+    let points = levels === 0 ? 3 : levels === 100 ? 1 : 0;
+    if (c.area === course.area) points += 2;
+    if (next.has(c.code)) points += 3;
+    if (running.has(c.code)) points += 1;
+    if (sharesProgram) points += 1;
+    return points;
+  };
+  type Ranked = { c: Course; score: number };
+  const better = (a: Ranked, b: Ranked) =>
+    b.score - a.score ||
+    unlocks(b.c) - unlocks(a.c) ||
+    Math.abs(courseNumber(a.c) - number) - Math.abs(courseNumber(b.c) - number) ||
+    (a.c.code < b.c.code ? -1 : 1);
+
+  const same: Ranked[] = [];
+  // The best course from each other subject, so the rest of the row stays varied.
+  const others: Ranked[] = [];
+  for (const [subject, list] of coursesBySubject) {
+    // Programs are set per subject, so one check covers the whole group.
+    const sharesProgram = list[0]!.majors.some((m) => course.majors.includes(m));
+    if (subject === course.subject) {
+      for (const c of list) {
+        if (c.code !== course.code) same.push({ c, score: score(c, sharesProgram) });
+      }
+      continue;
+    }
+    let best: Ranked | undefined;
+    for (const c of list) {
+      const points = score(c, sharesProgram);
+      if (best && points < best.score) continue;
+      const ranked = { c, score: points };
+      if (!best || better(ranked, best) < 0) best = ranked;
+    }
+    if (best) others.push(best);
+  }
+  const top = same.sort(better).slice(0, Math.min(4, n));
+  const rest = others.sort(better).slice(0, n - top.length);
+  return [...top, ...rest].map((r) => r.c);
+}
+
+const coursesBySubject = new Map<string, Course[]>();
+for (const c of COURSES) {
+  const list = coursesBySubject.get(c.subject);
+  if (list) list.push(c);
+  else coursesBySubject.set(c.subject, [c]);
+}
+
+const courseNumber = (c: Course) => Number(c.code.slice(c.subject.length, c.subject.length + 3));
+
 export type Rail = { title: string; blurb?: string; codes: string[] };
 
 const uniq = (a: string[]) => [...new Set(a)];
@@ -322,6 +383,8 @@ export function isBird(c: Course) {
   if (c.tags.includes("Math-Heavy") || c.tags.includes("Heavy") || c.tags.includes("Exam-Heavy"))
     return false;
   if (c.level > 200) return false;
+  // Contact hours are only a guess; never call a course light when students say it is hard.
+  if (getRedditSignal(c.code)?.kind === "hard") return false;
   return c.tags.includes("Easy") || c.workload <= 2.6;
 }
 
@@ -345,11 +408,12 @@ export function isCourseworkHeavy(c: Course) {
 }
 
 export type FilterId =
-  "all" | "bird" | "danger" | "science" | "social" | "humanities" | "l100" | "l200";
+  "all" | "term" | "bird" | "danger" | "science" | "social" | "humanities" | "l100" | "l200";
 
 // `special` chips get their own gold or red look in FilterChips.
 export const FILTERS: Array<{ id: FilterId; label: string; special?: "gold" | "red" }> = [
   { id: "all", label: "All" },
+  { id: "term", label: `📅 ${TERMS[0]}` },
   { id: "bird", label: "Bird courses", special: "gold" },
   { id: "danger", label: "Danger zone", special: "red" },
   { id: "science", label: "🧪 Science" },
@@ -361,6 +425,8 @@ export const FILTERS: Array<{ id: FilterId; label: string; special?: "gold" | "r
 
 export function matchesFilter(c: Course, f: FilterId) {
   switch (f) {
+    case "term":
+      return OFFERED[TERMS[0]!].has(c.code);
     case "bird":
       return getRedditSignal(c.code)?.kind === "easy";
     case "danger":

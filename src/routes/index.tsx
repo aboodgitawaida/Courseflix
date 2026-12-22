@@ -5,9 +5,9 @@ import { jsonLd, pageHead, siteUrl } from "@/lib/site";
 export const Route = createFileRoute("/")({
   head: () => {
     const page = pageHead({
-      title: "Courseflix | Browse UTM Courses Like Netflix",
+      title: "Courseflix | Browse Every UTM Course",
       description:
-        "Browse every UTM course like Netflix: rows built for your program, student reviews, bird courses and prerequisite paths. Save a shortlist and share it with friends.",
+        "Every UTM course in one feed: rows built for your program, student reviews, bird courses and prerequisite paths. Save a shortlist and share it with friends.",
       path: "/",
     });
     return {

@@ -70,7 +70,8 @@ export function Turnstile({ onToken }: { onToken: (token: string | null) => void
         widgetId = api.render(container, {
           sitekey: siteKey,
           theme: document.documentElement.classList.contains("light") ? "light" : "dark",
-          size: "flexible",
+          // The flexible box never gets narrower than 300px, which overflows tiny phones.
+          size: container.clientWidth < 300 ? "compact" : "flexible",
           callback: (token) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(null),
           "error-callback": () => onTokenRef.current(null),
@@ -83,5 +84,5 @@ export function Turnstile({ onToken }: { onToken: (token: string | null) => void
     };
   }, []);
 
-  return <div ref={containerRef} className="min-h-[65px]" />;
+  return <div ref={containerRef} className="flex min-h-[65px] w-full justify-center" />;
 }
