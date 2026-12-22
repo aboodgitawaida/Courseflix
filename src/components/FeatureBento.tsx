@@ -1,4 +1,4 @@
-import { Bookmark, GitBranch, Search, Star, Users } from "lucide-react";
+import { Bookmark, Feather, GitBranch, Library, Search, Star, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { COURSES, SUBJECTS } from "@/lib/courses";
 import { useCourseUI } from "@/hooks/use-course-ui";
@@ -50,6 +50,22 @@ function Eyebrow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
+const PHONE_FEATURES = [
+  {
+    icon: Library,
+    title: `${COURSES.length.toLocaleString("en-CA")} courses`,
+    text: `All ${SUBJECTS.length} UTM subjects, in rows built for your program.`,
+  },
+  {
+    icon: Feather,
+    title: "Bird radar",
+    text: "Know which electives won't eat your semester.",
+  },
+  { icon: GitBranch, title: "Prereq trees", text: "See what unlocks what." },
+  { icon: Star, title: "Student ratings", text: "Rated by students, for students." },
+  { icon: Bookmark, title: "Shortlist", text: "Save it, share it, compare with friends." },
+];
+
 export function FeatureBento() {
   const { setSearchOpen } = useCourseUI();
   const ref = useReveal<HTMLElement>();
@@ -58,34 +74,47 @@ export function FeatureBento() {
     <section
       ref={ref}
       aria-labelledby="why-title"
-      className="reveal relative px-6 pb-24 pt-8 md:px-10 md:pb-32"
+      className="reveal relative px-6 pb-12 pt-4 md:px-10 md:pb-32 md:pt-8"
     >
-      <div className="mb-10 flex flex-col gap-4 md:mb-14 md:flex-row md:items-end md:justify-between">
+      <div className="mb-6 flex flex-col gap-4 md:mb-14 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted-foreground">
             Why Courseflix
           </p>
           <h2
             id="why-title"
-            className="mt-3 max-w-3xl font-mega text-4xl font-extrabold leading-[0.95] md:text-6xl"
+            className="mt-3 max-w-3xl font-mega text-3xl font-extrabold leading-[0.95] md:text-6xl"
           >
             Not another{" "}
-            <span className="font-serif-accent text-gradient-brand text-[1.15em]">
+            <span className="font-serif-accent text-gradient-brand text-[1.15em] max-md:block">
               course catalog.
             </span>
           </h2>
         </div>
-        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+        <p className="hidden max-w-sm text-sm leading-relaxed text-muted-foreground md:block">
           Everything you used to dig through Reddit, the calendar and rating sites for — in one feed
           that actually looks like it was made this decade.
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-6">
+      {/* On a phone the tiles below would stack into two screens of mostly empty boxes. */}
+      <ul className="glass divide-y divide-white/[0.08] rounded-3xl px-5 md:hidden">
+        {PHONE_FEATURES.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="flex items-center gap-4 py-3.5">
+            <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-brand" />
+            <div>
+              <p className="font-bold leading-tight">{title}</p>
+              <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden gap-4 md:grid md:grid-cols-6">
         <Tile className="md:col-span-4 md:row-span-2 flex min-h-[320px] flex-col justify-between">
           <Eyebrow icon={<Star className="h-3.5 w-3.5" />}>The whole catalog</Eyebrow>
           <div>
-            <div className="font-mega text-7xl font-black leading-none tracking-tighter md:text-[9rem]">
+            <div className="font-mega text-7xl font-black leading-none tracking-tighter md:text-[7.5rem] lg:text-[9rem]">
               <span className="text-gradient-brand">{COURSES.length.toLocaleString("en-CA")}</span>
             </div>
             <p className="mt-3 max-w-md text-lg font-medium text-foreground/85 md:text-xl">
@@ -114,7 +143,11 @@ export function FeatureBento() {
           label="Open course search"
         >
           <Eyebrow icon={<Search className="h-3.5 w-3.5" />}>Instant search</Eyebrow>
-          <div className="flex items-center gap-2">
+          {/* Tablets have no ⌘ key to press. */}
+          <div className="hidden h-16 items-center gap-3 rounded-2xl border border-white/[0.1] bg-surface-2 px-5 text-muted-foreground pointer-coarse:flex">
+            <Search className="h-5 w-5 shrink-0" /> Search…
+          </div>
+          <div className="flex items-center gap-2 pointer-coarse:hidden">
             <kbd className="glow-ring grid h-16 w-16 place-items-center rounded-2xl bg-surface-2 font-mega text-2xl font-bold">
               ⌘
             </kbd>
