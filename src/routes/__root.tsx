@@ -112,11 +112,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { title: "Courseflix | Browse & Discover UTM Courses Like Netflix" },
+      { title: "Courseflix | Browse Every UTM Course" },
       {
         name: "description",
         content:
-          "Browse every UTM course like Netflix. Pick your major, get curated rows, save a shortlist, and share it with friends.",
+          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, save a shortlist, and share it with friends.",
       },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -124,27 +124,33 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Courseflix" },
       { name: "theme-color", content: "#060607" },
-      { property: "og:title", content: "Courseflix | Browse & Discover UTM Courses Like Netflix" },
+      { property: "og:title", content: "Courseflix | Browse Every UTM Course" },
       {
         property: "og:description",
         content:
-          "Browse every UTM course like Netflix. Pick your major, get curated rows, save a shortlist, and share it with friends.",
+          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, save a shortlist, and share it with friends.",
       },
       { property: "og:site_name", content: "Courseflix" },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://www.courseflix.ca/og-image.jpg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Courseflix: discover UTM courses like Netflix" },
+      {
+        property: "og:image:alt",
+        content: "Courseflix: pick UTM courses like you pick what to watch",
+      },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Courseflix | Browse & Discover UTM Courses Like Netflix" },
+      { name: "twitter:title", content: "Courseflix | Browse Every UTM Course" },
       {
         name: "twitter:description",
         content:
-          "Browse every UTM course like Netflix. Pick your major, get curated rows, save a shortlist, and share it with friends.",
+          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, save a shortlist, and share it with friends.",
       },
       { name: "twitter:image", content: "https://www.courseflix.ca/og-image.jpg" },
-      { name: "twitter:image:alt", content: "Courseflix: discover UTM courses like Netflix" },
+      {
+        name: "twitter:image:alt",
+        content: "Courseflix: pick UTM courses like you pick what to watch",
+      },
       { name: "robots", content: "index, follow" },
     ],
     links: [
@@ -159,10 +165,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href,
         crossOrigin: "anonymous" as const,
       })),
-      { rel: "icon", type: "image/png", sizes: "32x32", href: "/eagle-favicon-v4-32x32.png" },
-      { rel: "shortcut icon", type: "image/x-icon", href: "/eagle-favicon-v4.ico" },
-      { rel: "icon", type: "image/x-icon", href: "/eagle-favicon-v4.ico" },
-      { rel: "apple-touch-icon", sizes: "180x180", href: "/eagle-apple-touch-icon-v4.png" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/eagle-favicon-v5-32x32.png" },
+      { rel: "shortcut icon", type: "image/x-icon", href: "/eagle-favicon-v5.ico" },
+      { rel: "icon", type: "image/x-icon", href: "/eagle-favicon-v5.ico" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/eagle-apple-touch-icon-v5.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
