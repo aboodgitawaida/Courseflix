@@ -12,17 +12,23 @@ import { FeatureBento } from "@/components/FeatureBento";
 import { BracketBanner } from "@/components/BracketBanner";
 import { FEATURES } from "@/lib/features";
 import { TierView } from "@/components/TierView";
+import { ChevronDown } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BIRD_COURSE_THRESHOLD, useBirdCourses } from "@/lib/ratings";
 import { COURSES, getRailsForMajor, getFeaturedDeckForMajor, type FilterId } from "@/lib/courses";
+import { announce } from "@/lib/a11y";
 import { getMajor } from "@/lib/majors";
 import { useMajor } from "@/hooks/use-major";
 import { Fragment, useEffect, useState, useMemo } from "react";
+
+/** Rows a phone shows before "Show more". Wider screens always show them all. */
+const PHONE_ROWS = 3;
 
 export function HomePage() {
   const { major, hydrated } = useMajor();
   const currentMajor = getMajor(major);
   const [filter, setFilter] = useState<FilterId>("all");
+  const [allRows, setAllRows] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -51,6 +57,7 @@ export function HomePage() {
         };
   }, [birdMentions]);
   const inMajorCount = rails[0]?.codes.length ?? 0;
+  const moreRows = allRows ? 0 : rails.length - PHONE_ROWS;
 
   return (
     <div className="relative min-h-screen overflow-x-clip text-foreground">
@@ -99,7 +106,7 @@ export function HomePage() {
         </div>
       )}
 
-      <main className="relative mt-8 space-y-12 pb-24 md:space-y-16">
+      <main className="relative mt-6 flex flex-col gap-6 pb-12 md:mt-8 md:gap-16 md:pb-24">
         {(filter === "bird" || filter === "danger") && <TierView key={filter} kind={filter} />}
         {filter !== "bird" && filter !== "danger" && rails.length === 0 && (
           <p className="px-6 md:px-10 text-sm text-muted-foreground">
@@ -111,10 +118,27 @@ export function HomePage() {
             {studentBirds && <CourseRail rail={studentBirds} index={0} gold />}
             {rails.map((r, index) => (
               <Fragment key={r.title}>
-                <CourseRail rail={r} index={index} progressive />
+                <div className={!allRows && index >= PHONE_ROWS ? "max-md:hidden" : undefined}>
+                  <CourseRail rail={r} index={index} progressive />
+                </div>
                 {index === 0 && <ProgramPromptCard />}
               </Fragment>
             ))}
+            {moreRows > 0 && (
+              <div className="px-6 md:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAllRows(true);
+                    announce(`${moreRows} more row${moreRows === 1 ? "" : "s"} shown.`);
+                  }}
+                  className="glass flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
+                >
+                  Show {moreRows} more row{moreRows === 1 ? "" : "s"}
+                  <ChevronDown aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </>
         )}
       </main>
@@ -122,9 +146,9 @@ export function HomePage() {
       <FeatureBento />
       <CreatorSection />
 
-      <footer className="relative overflow-hidden border-t border-white/[0.08] px-6 pt-14 md:px-10 md:pt-20">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
-          <div className="max-w-sm">
+      <footer className="relative overflow-hidden border-t border-white/[0.08] px-6 pt-10 md:px-10 md:pt-20">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.5fr_1fr_1fr] md:gap-10">
+          <div className="col-span-2 max-w-sm md:col-span-1">
             <p className="font-mega text-2xl font-bold leading-tight">
               Stop guessing. <span className="text-brand">Start watching</span> your degree come
               together.
@@ -174,7 +198,7 @@ export function HomePage() {
 
         <div
           aria-hidden="true"
-          className="footer-wordmark mt-14 select-none whitespace-nowrap text-center text-[15.5vw] md:mt-20"
+          className="footer-wordmark mt-10 select-none whitespace-nowrap text-center text-[11.2vw] md:mt-20"
         >
           COURSEFLIX
         </div>

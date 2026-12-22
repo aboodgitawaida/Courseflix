@@ -146,8 +146,11 @@ export function Hero({ deck, major }: { deck: Course[]; major: string }) {
               onClick={() => setSearchOpen(true)}
               className="glass inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold transition hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 active:scale-[0.98]"
             >
-              <Search className="h-4 w-4" /> Search all courses
-              <kbd className="ml-1 hidden rounded-md border sm:inline border-white/[0.12] px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+              <Search className="h-4 w-4" />
+              <span>
+                Search<span className="max-sm:hidden"> all courses</span>
+              </span>
+              <kbd className="ml-1 hidden rounded-md border sm:inline pointer-coarse:hidden border-white/[0.12] px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
                 ⌘K
               </kbd>
             </button>

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockNavigate = vi.fn();
 
@@ -91,7 +91,9 @@ import { HomePage as Home } from "@/components/HomePage";
 import { AuthPage } from "../routes/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { useMajor } from "@/hooks/use-major";
+import { getRailsForMajor } from "./courses";
 
+afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -108,6 +110,20 @@ describe("browser smoke tests", () => {
 
     expect(screen.getByText("Hero for Computer Science")).toBeInTheDocument();
     expect(screen.getByText("Top nav")).toBeInTheDocument();
+  });
+
+  it("keeps a phone to three rows until more are asked for", () => {
+    vi.mocked(useMajor).mockReturnValue({ major: null, setMajor: vi.fn(), hydrated: true } as any);
+    render(<Home />);
+    const rows = getRailsForMajor(null).map(
+      (rail) => screen.getByText(rail.title).closest("section")!.parentElement!.classList,
+    );
+    const hidden = () => rows.map((classes) => classes.contains("max-md:hidden"));
+
+    expect(hidden()).toEqual(rows.map((_, i) => i >= 3));
+    fireEvent.click(screen.getByRole("button", { name: `Show ${rows.length - 3} more rows` }));
+    expect(hidden()).not.toContain(true);
+    expect(screen.queryByRole("button", { name: /more row/ })).not.toBeInTheDocument();
   });
 
   it("renders the auth screen for unauthenticated users", () => {

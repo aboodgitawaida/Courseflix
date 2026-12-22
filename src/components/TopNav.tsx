@@ -90,7 +90,7 @@ export function TopNav() {
         >
           <Search className="h-4 w-4" />
           <span className="flex-1 truncate">Search courses…</span>
-          <kbd className="rounded-md border border-white/[0.12] px-1.5 py-0.5 text-[10px] font-semibold">
+          <kbd className="rounded-md border pointer-coarse:hidden border-white/[0.12] px-1.5 py-0.5 text-[10px] font-semibold">
             ⌘K
           </kbd>
         </button>
