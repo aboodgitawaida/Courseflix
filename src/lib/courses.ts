@@ -1,7 +1,7 @@
 import { CATALOG } from "./utm-catalog";
 import { MAJORS, type Major } from "./majors";
 import { getRedditSignal } from "./reddit-signals";
-import { OFFERED, TERMS } from "./term-offerings";
+import { OFFERED, RUNS_FULL_YEAR, TERMS } from "./term-offerings";
 
 export type CourseTag =
   | "Bird"
@@ -216,8 +216,32 @@ const unlockedBy = new Map<string, string[]>();
 for (const c of COURSES) {
   for (const p of c.prereqs) unlockedBy.set(p, [...(unlockedBy.get(p) ?? []), c.code]);
 }
-export const getNextSteps = (code: string) =>
-  (unlockedBy.get(code.toUpperCase()) ?? []).slice(0, 6);
+/** How many courses list this one as a prerequisite. */
+export const countUnlocks = (code: string) => unlockedBy.get(code.toUpperCase())?.length ?? 0;
+
+const runsThisYear = (code: string) =>
+  RUNS_FULL_YEAR.has(code) || TERMS.some((term) => OFFERED[term].has(code));
+
+/**
+ * What to take after a course, most natural first: the same subject before others, then the
+ * lowest year, then courses that run this year, then those that lead on to the most.
+ */
+export function getNextSteps(code: string): string[] {
+  const from = getCourse(code);
+  if (!from) return [];
+  return (unlockedBy.get(from.code) ?? [])
+    .map((next) => getCourse(next)!)
+    .sort(
+      (a, b) =>
+        Number(b.subject === from.subject) - Number(a.subject === from.subject) ||
+        a.level - b.level ||
+        Number(runsThisYear(b.code)) - Number(runsThisYear(a.code)) ||
+        countUnlocks(b.code) - countUnlocks(a.code) ||
+        a.code.localeCompare(b.code),
+    )
+    .map((c) => c.code)
+    .slice(0, 6);
+}
 
 /**
  * Courses to suggest on a course's page: same subject and a similar level first, then

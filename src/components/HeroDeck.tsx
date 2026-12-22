@@ -1,11 +1,9 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { toast } from "sonner";
 import { useEffect, useRef, useState } from "react";
 import type { Course } from "@/lib/courses";
-import { useAuth } from "@/hooks/use-auth";
+import { useSaveCourse } from "@/hooks/use-save-course";
 import { prefersReducedMotion } from "@/hooks/use-reveal";
-import { useShortlist, useToggleShortlist } from "@/lib/ratings";
 import { useDescriptions } from "@/lib/course-description";
 import { FEATURED_DESCRIPTIONS } from "@/lib/featured-descriptions";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
@@ -86,11 +84,7 @@ export function HeroDeck({
 }) {
   const n = courses.length;
   const current = courses[index % n]!;
-  const navigate = useNavigate();
-  const { signedIn } = useAuth();
-  const { data: saved = [] } = useShortlist();
-  const toggle = useToggleShortlist();
-  const inList = saved.includes(current.code);
+  const { saved: inList, toggleSaved, saving } = useSaveCourse(current.code);
 
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [openingCode] = useState(current.code);
@@ -262,23 +256,6 @@ export function HeroDeck({
     animate();
   }
 
-  async function onToggleList() {
-    if (!signedIn) {
-      navigate({ to: "/auth", search: { redirect: `/course/${current.code}` } });
-      return;
-    }
-    try {
-      await toggle.mutateAsync({ code: current.code, saved: inList });
-      toast.success(
-        inList
-          ? `${current.code} removed from your shortlist`
-          : `${current.code} added to your shortlist`,
-      );
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not update shortlist");
-    }
-  }
-
   const depth = Math.min(n, VISIBLE_DEPTH);
   const stack = Array.from({ length: depth }, (_, d) => courses[(index + d) % n]!);
   // The top card keeps its key, and so its element, as it leaves. A fresh copy would load its
@@ -321,8 +298,8 @@ export function HeroDeck({
             </Link>
             {top ? (
               <button
-                onClick={() => void onToggleList()}
-                disabled={toggle.isPending}
+                onClick={() => void toggleSaved()}
+                disabled={saving}
                 aria-pressed={inList}
                 aria-label={
                   inList ? `Remove ${course.code} from my list` : `Add ${course.code} to my list`

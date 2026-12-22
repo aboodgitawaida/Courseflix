@@ -43,11 +43,12 @@ export const Route = createFileRoute("/list")({
 
 function ListPage() {
   const { ids } = Route.useSearch();
-  const { signedIn } = useAuth();
+  const { signedIn, loading: authLoading } = useAuth();
   const { data: saved = [], isLoading, error: shortlistError, refetch } = useShortlist();
   const toggle = useToggleShortlist();
 
   const shared = !!ids;
+  const onDevice = !shared && !signedIn && !authLoading;
   const { codes, skipped: skippedCount } = useMemo(() => {
     const raw: string[] = shared ? ids!.split(",") : (saved as string[]);
     return parseShortlistCodesWithStats(raw, (code) => Boolean(getCourse(code)));
@@ -66,10 +67,10 @@ function ListPage() {
   }, [courses.length, isLoading, shared, shortlistError, signedIn]);
 
   useEffect(() => {
-    if (!shared && signedIn && !isLoading && !shortlistError) {
+    if (!shared && !authLoading && !isLoading && !shortlistError) {
       announce(`${courses.length} shortlist course${courses.length === 1 ? "" : "s"} loaded.`);
     }
-  }, [courses.length, isLoading, shared, shortlistError, signedIn]);
+  }, [authLoading, courses.length, isLoading, shared, shortlistError]);
 
   function copy(text: string, msg: string) {
     if (!navigator.clipboard) {
@@ -171,25 +172,26 @@ function ListPage() {
           </p>
         </div>
 
-        {!shared && !signedIn && (
+        {onDevice && !isLoading && courses.length > 0 && (
           <div className="mt-8 rounded-3xl glass p-6">
             <h2 className="font-display text-2xl text-white font-bold tracking-tight">
-              Sign in to save courses
+              Keep this list
             </h2>
             <p className="text-sm text-neutral-400 mt-1">
-              Your shortlist syncs to your account so it's there on any device.
+              It&apos;s saved in this browser only. Make a free account and these courses move to
+              it, so your list is on every device.
             </p>
             <Link
               to="/auth"
               search={{ redirect: "/list" }}
               className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-brand-glow transition focus-visible:ring-2 focus-visible:ring-red-600/50"
             >
-              Sign in
+              Create account or sign in
             </Link>
           </div>
         )}
 
-        {!shared && signedIn && isLoading && (
+        {!shared && isLoading && (
           <div className="mt-8 space-y-4">
             <div className="h-28 animate-pulse rounded-2xl bg-primary/10" />
             <div className="h-28 animate-pulse rounded-2xl bg-primary/10" />
@@ -197,7 +199,7 @@ function ListPage() {
         )}
 
         {!shared &&
-          signedIn &&
+          !authLoading &&
           !isLoading &&
           courses.length === 0 &&
           (shortlistError ? (
@@ -212,6 +214,19 @@ function ListPage() {
               </h2>
               <p className="text-sm text-neutral-400 mt-1">
                 Hit “Add to shortlist” on any course and it shows up here.
+                {onDevice && (
+                  <>
+                    {" "}
+                    Already have an account?{" "}
+                    <Link
+                      to="/auth"
+                      search={{ redirect: "/list" }}
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Sign in to see your list
+                    </Link>
+                  </>
+                )}
               </p>
               <Link
                 to="/"
@@ -227,7 +242,7 @@ function ListPage() {
             {courses.map((c) => (
               <div key={c.code} className="relative shrink-0">
                 <CourseCard course={c} />
-                {!shared && signedIn && (
+                {!shared && (
                   <button
                     disabled={toggle.isPending}
                     onClick={async () => {

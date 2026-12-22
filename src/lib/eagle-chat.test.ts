@@ -24,6 +24,14 @@ describe("eagle chat", () => {
     expect(courseSummary("CSC108H5", "an intro to Python.", null)).toMatch(/^CSC108H5: an intro/);
   });
 
+  it("falls back to Reddit until there are enough reviews", () => {
+    expect(courseSummary("CSC108H5", "x.", stats(1))).toBe(
+      "CSC108H5: x. Reddit is split on it: 58% easy from 130 opinions.",
+    );
+    expect(courseSummary("MAT102H5", "x.", null)).toMatch(/Reddit mostly calls it hard/);
+    expect(courseSummary("CSC108H5", "x.", stats(3))).not.toMatch(/Reddit/);
+  });
+
   it("names the prerequisites", () => {
     const course = COURSES.find((c) => c.prereqs.some((p) => getCourse(p)))!;
     expect(prereqSentence(course)).toContain(course.code);

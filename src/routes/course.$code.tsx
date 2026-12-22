@@ -1,12 +1,15 @@
-import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { TopNav } from "@/components/TopNav";
 import { CourseCard } from "@/components/CourseCard";
 import { RatingSection } from "@/components/RatingSection";
 import { PrereqTree } from "@/components/PrereqTree";
+import { CourseFacts } from "@/components/CourseFacts";
 import { FriendsOnCourse } from "@/components/FriendsOnCourse";
-import { getCourse, getRelatedCourses } from "@/lib/courses";
-import { useAuth } from "@/hooks/use-auth";
-import { useCourseStats, useShortlist, useToggleShortlist } from "@/lib/ratings";
+import { countUnlocks, getCourse, getRelatedCourses } from "@/lib/courses";
+import { getCourseFacts } from "@/lib/course-facts";
+import { getRedditOpinion } from "@/lib/reddit-signals";
+import { useSaveCourse } from "@/hooks/use-save-course";
+import { useCourseStats } from "@/lib/ratings";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
 import { calendarUrl } from "@/lib/links";
 import { toast } from "sonner";
@@ -116,15 +119,16 @@ function CoursePage() {
   const relatedRef = useReveal<HTMLElement>();
   const schedule = scheduleLabel(course.code);
 
-  const navigate = useNavigate();
-  const { signedIn } = useAuth();
   const { data: stats } = useCourseStats(course.code);
-  const { data: shortlist = [] } = useShortlist();
-  const toggle = useToggleShortlist();
-  const saved = shortlist.includes(course.code);
+  const { saved, toggleSaved } = useSaveCourse(course.code);
   const reviewCount = stats?.rating_count ?? 0;
   const quoted = hasEnoughReviews(stats) ? stats : null;
-  const noScore = reviewCount > 0 ? "Too few" : "No data";
+  const facts = getCourseFacts({
+    reddit: getRedditOpinion(course.code),
+    people,
+    hours: course.hours,
+    unlocks: countUnlocks(course.code),
+  });
   const [burst, setBurst] = useState(0);
   const rarityInfo = useCourseRarity(course.code);
   const { rarity } = rarityInfo;
@@ -143,17 +147,7 @@ function CoursePage() {
   }, [course, description]);
 
   async function onShortlist() {
-    if (!signedIn) {
-      navigate({ to: "/auth", search: { redirect: `/course/${course.code}` } });
-      return;
-    }
-    try {
-      await toggle.mutateAsync({ code: course.code, saved });
-      if (!saved) setBurst((n) => n + 1);
-      toast.success(saved ? "Removed from your shortlist" : "Saved to your shortlist");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update shortlist");
-    }
+    if (await toggleSaved()) setBurst((n) => n + 1);
   }
 
   return (
@@ -263,39 +257,50 @@ function CoursePage() {
         </section>
 
         <section className="relative z-10 -mt-12 px-6 md:px-10">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-eagle-avoid>
-            <StatCard
-              label="Overall"
-              value={quoted ? quoted.avg_rating.toFixed(1) : noScore}
-              suffix={quoted ? "/5" : ""}
-              fill={quoted ? quoted.avg_rating / 5 : 0}
-              accent
-            />
-            <StatCard
-              label="Difficulty"
-              value={quoted ? quoted.avg_difficulty.toFixed(1) : noScore}
-              suffix={quoted ? "/5" : ""}
-              fill={quoted ? quoted.avg_difficulty / 5 : 0}
-            />
-            <StatCard
-              label="Workload"
-              value={quoted ? quoted.avg_workload.toFixed(1) : noScore}
-              suffix={quoted ? "/5" : ""}
-              fill={quoted ? quoted.avg_workload / 5 : 0}
-            />
-            <StatCard
-              label="Would take again"
-              value={quoted ? quoted.pct_would_take_again : noScore}
-              suffix={quoted ? "%" : ""}
-              fill={quoted ? Number(quoted.pct_would_take_again) / 100 : 0}
-            />
-          </div>
+          {quoted ? (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-eagle-avoid>
+              <StatCard
+                label="Overall"
+                value={quoted.avg_rating.toFixed(1)}
+                suffix="/5"
+                fill={quoted.avg_rating / 5}
+                accent
+              />
+              <StatCard
+                label="Difficulty"
+                value={quoted.avg_difficulty.toFixed(1)}
+                suffix="/5"
+                fill={quoted.avg_difficulty / 5}
+              />
+              <StatCard
+                label="Workload"
+                value={quoted.avg_workload.toFixed(1)}
+                suffix="/5"
+                fill={quoted.avg_workload / 5}
+              />
+              <StatCard
+                label="Would take again"
+                value={quoted.pct_would_take_again}
+                suffix="%"
+                fill={Number(quoted.pct_would_take_again) / 100}
+              />
+            </div>
+          ) : (
+            <CourseFacts facts={facts} reviewHref="#ratings" />
+          )}
           <p className="mt-3 text-xs text-muted-foreground">
-            {quoted
-              ? `From ${reviewCountLabel(reviewCount)}.`
-              : reviewCount > 0
-                ? `${reviewCountLabel(reviewCount)} so far. Averages appear after ${MIN_REVIEWS_TO_QUOTE}, so one opinion never decides a score.`
-                : "No student ratings yet. These metrics will appear after students submit reviews."}
+            {quoted ? (
+              `From ${reviewCountLabel(reviewCount)}.`
+            ) : (
+              <>
+                {reviewCount > 0
+                  ? `${reviewCountLabel(reviewCount)} so far. Averages appear after ${MIN_REVIEWS_TO_QUOTE}, so one opinion never decides a score.`
+                  : `No student reviews yet. Averages appear after ${MIN_REVIEWS_TO_QUOTE}.`}{" "}
+                <a href="#ratings" className="font-semibold text-brand hover:underline">
+                  {reviewCount > 0 ? "Add yours" : "Write the first"}
+                </a>
+              </>
+            )}
           </p>
         </section>
 
@@ -328,7 +333,9 @@ function CoursePage() {
               )}
             </div>
 
-            <RatingSection key={course.code} code={course.code} />
+            <div id="ratings" className="scroll-mt-28">
+              <RatingSection key={course.code} code={course.code} />
+            </div>
           </div>
 
           <aside className="space-y-8 md:sticky md:top-24 md:self-start">
@@ -543,18 +550,10 @@ function StatCard({
       <div
         className={`relative mt-2 font-mega text-3xl font-black md:text-4xl ${accent ? "text-brand" : "text-foreground"}`}
       >
-        {value === "No data" || value === "Too few" ? (
-          <span className="font-serif-accent text-2xl text-muted-foreground md:text-3xl">
-            {value === "No data" ? "no data yet" : "too few yet"}
-          </span>
-        ) : (
-          <>
-            {value}
-            <span className="ml-0.5 font-sans text-base font-semibold text-muted-foreground">
-              {suffix}
-            </span>
-          </>
-        )}
+        {value}
+        <span className="ml-0.5 font-sans text-base font-semibold text-muted-foreground">
+          {suffix}
+        </span>
       </div>
       <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-white/[0.08]">
         <div

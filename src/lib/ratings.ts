@@ -4,6 +4,8 @@ import { validateRatingInput } from "@/lib/validation";
 import { announce } from "@/lib/a11y";
 import { recordSubjectInterest } from "@/lib/interest";
 import { getSessionUser } from "@/lib/session";
+import { readDeviceShortlist, removeFromDevice, saveToDevice } from "@/lib/device-shortlist";
+import { useAuth } from "@/hooks/use-auth";
 import { submitReview } from "@/lib/submit-review";
 import type { User } from "@supabase/supabase-js";
 import { celebrateEagleWith, sayEagle } from "@/lib/study-eagle";
@@ -14,10 +16,13 @@ import { useHydrated } from "@/hooks/use-hydrated";
  * the browser is hydrating the page, and React would then see different text
  * (a rating instead of "—") and throw the server HTML away. Hiding the data until
  * hydration ends keeps the first render identical; it appears one frame later.
+ * It has to say "loading" too, or a page that only checks that renders its result early.
  */
 function useAfterHydration<T>(query: UseQueryResult<T>): UseQueryResult<T> {
   const hydrated = useHydrated();
-  return hydrated ? query : ({ ...query, data: undefined } as UseQueryResult<T>);
+  return hydrated
+    ? query
+    : ({ ...query, data: undefined, isLoading: true, isPending: true } as UseQueryResult<T>);
 }
 
 export type RatingRow = {
@@ -245,14 +250,17 @@ export function useDeleteRating() {
   });
 }
 
+/** Saved courses, newest first: the account's, or this device's when nobody is signed in. */
 export function useShortlist() {
+  // Re-renders on sign-in and sign-out, so one person's list never stays up for the next.
+  useAuth();
   return useAfterHydration(
     useQuery({
       queryKey: ["shortlist"],
       queryFn: async () => {
         const { data: auth, error: authError } = await getSessionUser();
         if (authError) throw new Error(`Authentication failed: ${authError.message}`);
-        if (!auth.user) return [] as string[];
+        if (!auth.user) return readDeviceShortlist();
 
         const { data, error } = await supabase
           .from("shortlists")
@@ -272,11 +280,21 @@ export function useToggleShortlist() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ code, saved }: { code: string; saved: boolean }) => {
+    mutationFn: async ({
+      code,
+      saved,
+    }: {
+      code: string;
+      saved: boolean;
+    }): Promise<"account" | "device"> => {
       const { data: auth, error: authError } = await getSessionUser();
       if (authError) throw new Error(`Authentication failed: ${authError.message}`);
       const userId = auth.user?.id;
-      if (!userId) throw new Error("You need to sign in to save courses.");
+      if (!userId) {
+        if (saved) removeFromDevice([code]);
+        else saveToDevice(code);
+        return "device";
+      }
 
       if (saved) {
         const { error } = await supabase
@@ -285,7 +303,7 @@ export function useToggleShortlist() {
           .eq("user_id", userId)
           .eq("course_code", code);
         if (error) throw new Error(`Could not remove ${code} from shortlist: ${error.message}`);
-        return;
+        return "account";
       }
 
       const { error } = await supabase
@@ -295,6 +313,7 @@ export function useToggleShortlist() {
           { onConflict: "user_id,course_code", ignoreDuplicates: true },
         );
       if (error) throw new Error(`Could not save ${code} to shortlist: ${error.message}`);
+      return "account";
     },
     onMutate: async ({ code, saved }) => {
       await queryClient.cancelQueries({ queryKey: ["shortlist"] });

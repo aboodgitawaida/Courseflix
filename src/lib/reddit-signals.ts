@@ -19,17 +19,33 @@ const COUNTS = data.courses as unknown as Record<string, [number, number]>;
 // Catalog codes end in the credit weight and campus (PHY100H5, PSY100Y5); Reddit says PHY100.
 const shortCode = (code: string) => code.replace(/[HY]\d$/, "");
 
-export function getRedditSignal(code: string): RedditSignal | null {
+/** What Reddit thinks, including when it can't agree. `percent` is the bigger side's share. */
+export type RedditOpinion = Omit<RedditSignal, "kind"> & { kind: "easy" | "hard" | "split" };
+
+export function getRedditOpinion(code: string): RedditOpinion | null {
   const counts = COUNTS[shortCode(code)];
   if (!counts) return null;
   const [easy, hard] = counts;
   const votes = easy + hard;
   if (votes < REDDIT_MIN_VOTES) return null;
-  if (easy / votes >= REDDIT_EASY_SHARE)
-    return { kind: "easy", percent: Math.round((100 * easy) / votes), votes, easy, hard };
-  if (hard / votes >= REDDIT_HARD_SHARE)
-    return { kind: "hard", percent: Math.round((100 * hard) / votes), votes, easy, hard };
-  return null;
+  const kind =
+    easy / votes >= REDDIT_EASY_SHARE
+      ? "easy"
+      : hard / votes >= REDDIT_HARD_SHARE
+        ? "hard"
+        : "split";
+  return { kind, percent: Math.round((100 * Math.max(easy, hard)) / votes), votes, easy, hard };
+}
+
+/** "58% easy", or "50/50" when neither side is ahead. */
+export function redditLean({ easy, hard, percent }: RedditOpinion): string {
+  return easy === hard ? "50/50" : `${percent}% ${easy > hard ? "easy" : "hard"}`;
+}
+
+/** Only a clear verdict, which is what turns a course gold or red. */
+export function getRedditSignal(code: string): RedditSignal | null {
+  const opinion = getRedditOpinion(code);
+  return opinion && opinion.kind !== "split" ? { ...opinion, kind: opinion.kind } : null;
 }
 
 // Optional hand-written take on *why* Reddit calls a course easy or hard ("light weekly

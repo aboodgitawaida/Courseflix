@@ -30,6 +30,10 @@ const FAQ = [
     a: "Reviews need a confirmed email so nobody can post under someone else's address. Google sign-ins count automatically. If you signed up with email and password, use the prompt on any course page to send yourself a one-time link; it works for 24 hours.",
   },
   {
+    q: "Do I need an account to save courses?",
+    a: "No. Without one, your shortlist stays in the browser you're using. When you sign in on that browser, those courses move to your account so you can see them on any device.",
+  },
+  {
     q: "Is my shortlist private?",
     a: "You control it in Account settings. A private account means only accepted friends can see your shortlist. A public account means any signed-in student can. Shared links you generate yourself always work for anyone with the link.",
   },
