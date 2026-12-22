@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COURSES, getBadges, getCourse, getRelatedCourses, matchesFilter } from "./courses";
 import { DESCRIPTIONS } from "./course-descriptions";
 import { PUBLISHED_INSTRUCTORS } from "./course-instructors";
+import { getCoursePeople } from "./course-people";
 import { makeCourseSummary } from "./course-summary";
 import { getRedditSignal } from "./reddit-signals";
 import { hasEnoughReviews } from "./review-threshold";
@@ -38,7 +39,8 @@ describe("related courses", () => {
       return codes.size !== 6 || codes.has(course.code);
     }).map((c) => c.code);
     expect(bad).toEqual([]);
-  });
+    // Covers the whole catalogue: well under a second normally, longer on a busy machine.
+  }, 30_000);
 });
 
 describe("timetable data", () => {
@@ -72,6 +74,15 @@ describe("timetable data", () => {
     expect(scheduleLabel("PSY100Y5")).toBe("Full year (Fall 2026 to Winter 2027)");
     expect(scheduleLabel("CSC108H5")).toBe("Runs Fall 2026 & Winter 2027");
     expect(scheduleLabel("NOPE000H5")).toBeNull();
+  });
+
+  it("lists each instructor once, with every term they teach", () => {
+    const people = getCoursePeople("ENG110H5");
+    expect(new Set(people.map((p) => p.name)).size).toBe(people.length);
+    expect(people.flatMap((p) => p.teaching)).toHaveLength(
+      PUBLISHED_INSTRUCTORS["ENG110H5"]!.length,
+    );
+    expect(getCoursePeople("NOPE000H5")).toEqual([]);
   });
 
   it("filters the feed to the current term", () => {

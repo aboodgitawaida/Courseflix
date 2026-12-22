@@ -24,11 +24,9 @@ import {
 import { Spotlight } from "@/components/Spotlight";
 import { useReveal } from "@/hooks/use-reveal";
 import { Burst } from "@/components/Burst";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { jsonLd, pageHead, siteUrl } from "@/lib/site";
 import { rmpTorontoSearchUrl, rmpUtmSearchUrl, timetableUrl } from "@/lib/links";
-import { getProfessorRating, SHOW_RMP_SCORES } from "@/lib/professor-ratings";
-import { PUBLISHED_INSTRUCTORS, type PublishedInstructor } from "@/lib/course-instructors";
 import { scheduleLabel } from "@/lib/schedule";
 import { TERMS, TIMETABLE_RETRIEVED } from "@/lib/term-offerings";
 import { MIN_REVIEWS_TO_QUOTE, hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
@@ -42,8 +40,18 @@ export const Route = createFileRoute("/course/$code")({
   loader: async ({ params }) => {
     const course = getCourse(params.code);
     if (!course) throw notFound();
-    const descriptions = await loadDescriptions();
-    return { course, description: descriptions[course.code] ?? "" };
+    // Runs on the server for a first visit, so the browser gets this course's data and
+    // not the files covering all of them.
+    const [descriptions, { getCoursePeople }] = await Promise.all([
+      loadDescriptions(),
+      import("@/lib/course-people"),
+    ]);
+    return {
+      course,
+      description: descriptions[course.code] ?? "",
+      people: getCoursePeople(course.code),
+      related: getRelatedCourses(course).map((c) => c.code),
+    };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -98,8 +106,7 @@ export const Route = createFileRoute("/course/$code")({
 });
 
 function CoursePage() {
-  const { course, description } = Route.useLoaderData();
-  const publishedInstructors = useMemo(() => instructorsByName(course.code), [course.code]);
+  const { course, description, people, related } = Route.useLoaderData();
   const [c1, c2] = course.poster;
   const [imageSrc, setImageSrc] = useState(() =>
     // Blurred and dimmed behind the title, so a mid-size image looks the same.
@@ -107,7 +114,6 @@ function CoursePage() {
   );
   const bodyRef = useReveal<HTMLElement>();
   const relatedRef = useReveal<HTMLElement>();
-  const related = useMemo(() => getRelatedCourses(course), [course]);
   const schedule = scheduleLabel(course.code);
 
   const navigate = useNavigate();
@@ -129,10 +135,12 @@ function CoursePage() {
 
   useEffect(() => {
     window.dispatchEvent(
-      new CustomEvent("study-eagle-summarize", { detail: { course, context: "page" } }),
+      new CustomEvent("study-eagle-summarize", {
+        detail: { course, context: "page", description },
+      }),
     );
     recordSubjectInterest(course.subject);
-  }, [course]);
+  }, [course, description]);
 
   async function onShortlist() {
     if (!signedIn) {
@@ -331,29 +339,30 @@ function CoursePage() {
                 <h3 className="font-display text-xl font-bold">Published instructors</h3>
               </div>
               <div className="space-y-2">
-                {publishedInstructors.length === 0 && (
+                {people.length === 0 && (
                   <div className="glass rounded-2xl p-4 text-muted-foreground text-sm">
                     {schedule
                       ? "UTM hasn't named an instructor for this course yet."
                       : `This course isn't on the ${[...TERMS].reverse().join(" or ")} timetable.`}
                   </div>
                 )}
-                {publishedInstructors.map((p) => (
+                {people.map((p) => (
                   <div key={p.name} className="glass rounded-2xl p-4">
                     {(() => {
-                      const rating = getProfessorRating(p.name);
+                      const { rmp } = p;
+                      const score = rmp?.score;
                       return (
                         <>
                           <div className="flex items-center justify-between">
                             <div className="font-semibold">{p.name}</div>
                             <div className="flex items-center gap-2 text-xs font-semibold">
-                              {rating && SHOW_RMP_SCORES && (
+                              {score && (
                                 <span
                                   className="flex items-center gap-1 text-amber-500"
-                                  title={`${rating.rating.toFixed(1)} out of 5`}
+                                  title={`${score.rating.toFixed(1)} out of 5`}
                                 >
                                   <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                                  {rating.rating.toFixed(1)}/5 RMP
+                                  {score.rating.toFixed(1)}/5 RMP
                                 </span>
                               )}
                             </div>
@@ -366,19 +375,17 @@ function CoursePage() {
                               </div>
                             ))}
                           </div>
-                          {rating ? (
+                          {rmp ? (
                             <div className="mt-2 space-y-1">
-                              <div className="text-xs text-muted-foreground">
-                                {rating.institution}
-                              </div>
+                              <div className="text-xs text-muted-foreground">{rmp.institution}</div>
                               <a
-                                href={rating.profileUrl}
+                                href={rmp.profileUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex text-xs text-brand hover:underline"
                               >
-                                {SHOW_RMP_SCORES
-                                  ? `${rating.reviewCount} Rate My Professors reviews · retrieved ${rating.retrievedAt}`
+                                {score
+                                  ? `${score.reviewCount} Rate My Professors reviews · retrieved ${score.retrievedAt}`
                                   : "View on Rate My Professors"}
                               </a>
                             </div>
@@ -407,7 +414,7 @@ function CoursePage() {
                     })()}
                   </div>
                 ))}
-                {publishedInstructors.length > 0 && (
+                {people.length > 0 && (
                   <a
                     href={timetableUrl(course.code)}
                     target="_blank"
@@ -485,25 +492,15 @@ function CoursePage() {
             </h2>
           </div>
           <div className="scroll-rail rail-fade flex gap-4 overflow-x-auto px-6 pb-4 pt-6 md:px-10">
-            {related.map((c) => (
-              <CourseCard key={c.code} course={c} />
-            ))}
+            {related.map((code) => {
+              const c = getCourse(code);
+              return c && <CourseCard key={code} course={c} />;
+            })}
           </div>
         </section>
       </main>
     </div>
   );
-}
-
-/** One entry per person, with every term they teach the course, newest first. */
-function instructorsByName(code: string) {
-  const people = new Map<string, { name: string; teaching: PublishedInstructor[] }>();
-  for (const entry of PUBLISHED_INSTRUCTORS[code] ?? []) {
-    const person = people.get(entry.name);
-    if (person) person.teaching.push(entry);
-    else people.set(entry.name, { name: entry.name, teaching: [entry] });
-  }
-  return [...people.values()];
 }
 
 function SectionLabel({ n, children }: { n: string; children: React.ReactNode }) {
