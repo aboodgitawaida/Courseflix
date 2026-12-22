@@ -12,8 +12,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 // The fonts the first screen needs (headline, body text, logo), fetched alongside the CSS.
-import headlineFont from "@fontsource/unbounded/files/unbounded-latin-800-normal.woff2?url";
-import bodyFont from "@fontsource/inter-tight/files/inter-tight-latin-400-normal.woff2?url";
+import headlineFont from "@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url";
+import bodyFont from "@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url";
 import logoFont from "@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2?url";
 import { Toaster } from "@/components/ui/sonner";
 import { CourseUIProvider } from "@/hooks/use-course-ui";

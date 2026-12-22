@@ -38,10 +38,40 @@ function DeckArt({ course, eager }: { course: Course; eager: boolean }) {
       aria-hidden="true"
       draggable={false}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : "auto"}
       decoding="async"
       onError={() => setSrc(OFFLINE_SUBJECT_IMAGE)}
       className="hero-course-image absolute inset-0 h-full w-full object-cover opacity-70"
     />
+  );
+}
+
+/** One card in the deck. Cards fade in as they are dealt, unless `still` when they appear. */
+function StackCard({
+  depth,
+  still = false,
+  leaving,
+  children,
+}: {
+  /** Place in the stack, 0 on top. Leave out for a card on its way off. */
+  depth?: number;
+  still?: boolean;
+  leaving?: Leaving;
+  children: React.ReactNode;
+}) {
+  // Decided once: changing it later would replay the fade on a card already in view.
+  const [fades] = useState(!still);
+  const top = depth === 0;
+  return (
+    <div
+      data-depth={depth}
+      aria-hidden={top ? undefined : true}
+      inert={top ? undefined : true}
+      className={`deck-card absolute inset-0 ${fades ? "deck-dealt" : ""} ${leaving ? "deck-leaving" : ""}`}
+      style={leaving && ({ "--dx": leaving.dx, "--dir": leaving.dir } as React.CSSProperties)}
+    >
+      <div className="deck-tilt h-full w-full">{children}</div>
+    </div>
   );
 }
 
@@ -63,6 +93,7 @@ export function HeroDeck({
   const inList = saved.includes(current.code);
 
   const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const [openingCode] = useState(current.code);
   const [interacted, setInteracted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -250,6 +281,12 @@ export function HeroDeck({
 
   const depth = Math.min(n, VISIBLE_DEPTH);
   const stack = Array.from({ length: depth }, (_, d) => courses[(index + d) % n]!);
+  // The top card keeps its key, and so its element, as it leaves. A fresh copy would load its
+  // photo again and be counted by browsers as new content each time the deck moves.
+  const leavingKey =
+    leaving && stack.some((c) => c.code === leaving.course.code)
+      ? `leave-${leaving.id}`
+      : leaving?.course.code;
 
   function face(course: Course, top: boolean) {
     const description = FEATURED_DESCRIPTIONS[course.code] ?? descriptions?.[course.code];
@@ -351,38 +388,23 @@ export function HeroDeck({
           e.stopPropagation();
         }}
       >
-        {stack
-          .map((course, d) => {
-            const top = d === 0;
-            return (
-              <div
-                key={course.code}
-                data-depth={d}
-                aria-hidden={top ? undefined : true}
-                inert={top ? undefined : true}
-                className={`deck-card absolute inset-0 ${top ? "deck-top" : ""}`}
-              >
-                <div className="deck-tilt h-full w-full">{face(course, top)}</div>
-              </div>
-            );
-          })
-          .reverse()}
-        {leaving && (
-          <div
-            key={`leave-${leaving.id}`}
-            aria-hidden="true"
-            inert
-            className="deck-card deck-leaving absolute inset-0"
-            style={
-              {
-                "--dx": leaving.dx,
-                "--dir": leaving.dir,
-              } as React.CSSProperties
-            }
-          >
-            <div className="deck-tilt h-full w-full">{face(leaving.course, false)}</div>
-          </div>
-        )}
+        {[
+          ...stack
+            .map((course, d) => {
+              const top = d === 0;
+              return (
+                <StackCard key={course.code} depth={d} still={top && course.code === openingCode}>
+                  {face(course, top)}
+                </StackCard>
+              );
+            })
+            .reverse(),
+          leaving && (
+            <StackCard key={leavingKey} leaving={leaving}>
+              {face(leaving.course, false)}
+            </StackCard>
+          ),
+        ]}
       </div>
 
       {n > 1 && (
