@@ -18,6 +18,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { makeCourseSummary } from "@/lib/course-summary";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { COURSES, getCourse, type Course } from "@/lib/courses";
 import { loadDescriptions, peekDescriptions } from "@/lib/course-description";
@@ -28,7 +29,12 @@ import { announce } from "@/lib/a11y";
 import { courseSummary, lighterOptions, prereqSentence } from "@/lib/eagle-chat";
 import { useAllCourseStats } from "@/lib/ratings";
 import { EAGLE_LINES } from "@/lib/eagle-lines";
-import { EAGLE_AVOID_SELECTOR, choosePanelSpot, type PanelSpot } from "@/lib/eagle-layout";
+import {
+  EAGLE_AVOID_SELECTOR,
+  PREREQ_TREE_SELECTOR,
+  choosePanelSpot,
+  type PanelSpot,
+} from "@/lib/eagle-layout";
 import { countPhrase } from "@/lib/eagle-reactions";
 import { firstThisSession, pickEagleLine, takeLateNightLine } from "@/lib/study-eagle";
 import { useNotifications } from "@/lib/social";
@@ -174,12 +180,12 @@ export function StudyEagle() {
   // The full compare table shows from two courses up; one is just a reminder bar.
   const comparing = compare.length >= 2;
   const writing = reviewFocused;
-  // The prerequisite map (marked data-eagle-avoid) is on screen: he studies a map too.
+  // The prerequisite map (marked data-prereq-tree) is on screen: he studies a map too.
   const [mapping, setMapping] = useState(false);
   useEffect(() => {
     if (!enabled) return;
     const check = () => {
-      const tree = document.querySelector<HTMLElement>(EAGLE_AVOID_SELECTOR);
+      const tree = document.querySelector<HTMLElement>(PREREQ_TREE_SELECTOR);
       const rect = tree?.getBoundingClientRect();
       const onScreen =
         !!rect && rect.height > 0 && rect.bottom > 120 && rect.top < window.innerHeight - 120;
@@ -311,10 +317,26 @@ export function StudyEagle() {
     return () => window.clearTimeout(timer);
   }, [activityVersion, mode, chatOpen, isDragging]);
 
+  const knownDescriptions = useRef(new Map<string, string>());
+  const summarize = useRef((c: Course) => {
+    const about = knownDescriptions.current.get(c.code) ?? peekDescriptions()?.[c.code];
+    setSummaryText(makeCourseSummary(c, about ?? ""));
+    if (about !== undefined) return;
+    void loadDescriptions()
+      .then((loaded) => setSummaryText(makeCourseSummary(c, loaded[c.code] ?? "")))
+      .catch(() => {});
+  });
+
   useEffect(() => {
     const onSummary = (event: Event) => {
-      const { course, context } =
-        (event as CustomEvent<{ course?: Course; context?: "preview" | "page" }>).detail ?? {};
+      const { course, context, description } =
+        (
+          event as CustomEvent<{
+            course?: Course;
+            context?: "preview" | "page";
+            description?: string;
+          }>
+        ).detail ?? {};
       if (!course) return;
       noteBrowse.current(course.code);
       // A new course is activity: wake up before reading it out.
@@ -322,8 +344,9 @@ export function StudyEagle() {
       if (isDozing(modeRef.current)) go("wakingUp");
       setSummaryCourseCode(course.code);
       setSummaryContext(context ?? "preview");
-      const cached = peekDescriptions();
-      setSummaryText(makeCourseSummary(course, cached?.[course.code] ?? ""));
+      // A course page sends its own description, which saves loading the file with all of them.
+      if (description !== undefined) knownDescriptions.current.set(course.code, description);
+      summarize.current(course);
       setSummaryRun((run) => run + 1);
       setReply("");
       setReplyLinks([]);
@@ -335,11 +358,6 @@ export function StudyEagle() {
           return true;
         });
         setCollapsed(false);
-      }
-      if (!cached) {
-        void loadDescriptions()
-          .then((loaded) => setSummaryText(makeCourseSummary(course, loaded[course.code] ?? "")))
-          .catch(() => {});
       }
     };
     const onClearSummary = () => {
@@ -602,16 +620,15 @@ export function StudyEagle() {
   function quickTake(c: Course) {
     setActivityVersion((version) => version + 1);
     setReplyLinks([]);
-    const cached = peekDescriptions();
     setSummaryCourseCode(c.code);
-    setSummaryText(makeCourseSummary(c, cached?.[c.code] ?? ""));
+    summarize.current(c);
     setSummaryRun((run) => run + 1);
   }
 
   // Highlights the tree, then gets out of its way: the answer is the tree itself.
   function showPrereqPath(c: Course) {
     const line = prereqSentence(c);
-    const tree = document.querySelector<HTMLElement>(EAGLE_AVOID_SELECTOR);
+    const tree = document.querySelector<HTMLElement>(PREREQ_TREE_SELECTOR);
     if (!tree) {
       answer(line);
       return;
@@ -961,57 +978,6 @@ function isCompact() {
 /** Extra clearance for the mobile tab bar (shown below the lg breakpoint). */
 function tabBarClearance() {
   return isCompact() ? 84 : 0;
-}
-
-function makeCourseSummary(course: Course, rawDescription: string) {
-  const description = rawDescription
-    .replace(/\s+/g, " ")
-    .replace(/\s*(?:\.\.\.|…)\s*$/, "")
-    .replace(/^\([^)]*\)\s*/i, "")
-    .trim();
-  const lead = description.split(/(?<=[.!?])\s+/)[0] ?? description;
-  const cleanedLead = lead
-    .replace(
-      /^this course (?:will )?(?:introduces?|explores?|examines?|surveys?)\s+(?:students to\s+)?/i,
-      "",
-    )
-    .replace(/^(?:an?|the)\s+introduction to\s+/i, "")
-    .replace(/^topics include\s+/i, "")
-    .replace(/^this is\s+/i, "")
-    .replace(/[.!?]+$/, "")
-    .trim();
-  const introFocus = course.title
-    .replace(/^(?:an?|the)\s+/i, "")
-    .replace(/^introduction to\s+/i, "")
-    .replace(/^topics in\s+/i, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[.!?]+$/, "");
-  const summary =
-    /^anthropology is the global and holistic study of human biology and behaviour/i.test(lead)
-      ? `Students will explore ${introFocus.toLowerCase()}, including human biology, behaviour, and the study of human societies`
-      : cleanedLead;
-  if (!summary) return "Course details are available on the course page.";
-
-  // Use a complete thought only. A shorter title-based sentence is more useful
-  // than cutting a catalog sentence off mid-idea.
-  const maxLength = 150;
-  const firstFocus = cleanedLead
-    .split(/[,;:]/)[0]
-    .replace(/^(?:the elements of|the study of)\s+/i, "")
-    .trim();
-  const focusedSummary = `Students will explore ${lowercaseFirst(firstFocus)}`;
-  const completeSummary =
-    summary.length <= maxLength
-      ? summary
-      : focusedSummary.length <= maxLength
-        ? focusedSummary
-        : `Students will explore ${introFocus.toLowerCase()}`;
-  return `${lowercaseFirst(completeSummary).replace(/[.!?]+$/, "")}.`;
-}
-
-function lowercaseFirst(value: string) {
-  return value.charAt(0).toLowerCase() + value.slice(1);
 }
 
 function getCurrentCourse(pathname: string): Course | undefined {

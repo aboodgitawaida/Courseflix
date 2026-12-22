@@ -5,7 +5,7 @@ import { CourseCard } from "./CourseCard";
 import { CourseCardSkeleton } from "./CourseCardSkeleton";
 import { useReveal } from "@/hooks/use-reveal";
 
-const FIRST_BATCH = 10;
+const FIRST_BATCH = 6;
 const NEXT_BATCH = 8;
 
 export const CourseRail = memo(function CourseRail({

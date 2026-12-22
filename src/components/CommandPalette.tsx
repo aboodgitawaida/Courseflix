@@ -11,6 +11,7 @@ import { searchCourses, COURSES } from "@/lib/courses";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useDescriptions } from "@/lib/course-description";
 import { useCourseStats } from "@/lib/ratings";
+import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 
 function SearchResult({
   course,
@@ -20,7 +21,7 @@ function SearchResult({
   onSelect: (code: string) => void;
 }) {
   const { data: stats } = useCourseStats(course.code);
-  const displayRating = stats?.rating_count ? stats.avg_rating : null;
+  const count = stats?.rating_count ?? 0;
 
   return (
     <CommandItem
@@ -30,7 +31,11 @@ function SearchResult({
       <span className="font-mega text-sm font-bold tracking-tight">{course.code}</span>
       <span className="ml-2 flex-1 truncate text-sm text-muted-foreground">{course.title}</span>
       <span className="ml-2 shrink-0 text-xs text-brand">
-        {displayRating === null ? "No rating" : displayRating.toFixed(1)}
+        {hasEnoughReviews(stats)
+          ? stats.avg_rating.toFixed(1)
+          : count
+            ? reviewCountLabel(count)
+            : "No rating"}
       </span>
     </CommandItem>
   );

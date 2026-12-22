@@ -233,11 +233,11 @@ export function AuthPage() {
         </div>
       </aside>
 
-      <div className="relative flex flex-col items-center justify-center px-6 py-16">
+      <div className="relative flex min-w-0 flex-col items-center justify-center px-3 py-16 sm:px-6">
         <Link to="/" className="wordmark relative z-10 mb-10 text-3xl leading-none lg:hidden">
           Courseflix
         </Link>
-        <div className="glass relative z-10 w-full max-w-md rounded-[2rem] p-7 md:p-10">
+        <div className="glass relative z-10 w-full max-w-md rounded-[2rem] px-4 py-7 sm:p-7 md:p-10">
           <h1 className="font-mega text-3xl font-extrabold tracking-[-0.04em] text-white md:text-4xl">
             {mode === "signin" ? "Welcome back" : "Make an account"}
           </h1>

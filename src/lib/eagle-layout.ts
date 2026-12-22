@@ -1,10 +1,12 @@
 /**
  * Where the Study Eagle's chat panel goes on desktop. Elements marked with
- * `data-eagle-avoid` (the prerequisite tree) must never be covered: the panel
+ * `data-eagle-avoid` (the prerequisite tree, the rating cards) must never be covered: the panel
  * tries a few spots around the perched eagle and takes the first one that is
  * fully on screen and clear of all of them.
  */
 export const EAGLE_AVOID_SELECTOR = "[data-eagle-avoid]";
+/** The prerequisite tree itself, which he points at. */
+export const PREREQ_TREE_SELECTOR = "[data-prereq-tree]";
 
 export type Box = { left: number; top: number; width: number; height: number };
 

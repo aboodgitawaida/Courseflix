@@ -313,7 +313,8 @@ export function HeroDeck({
       role="region"
       aria-roledescription="carousel"
       aria-label="Top picks for your program"
-      className="relative mx-auto w-full max-w-[420px] lg:mr-0"
+      // On desktop the Study Eagle perches on the right edge; keep the card's buttons clear of him.
+      className="relative mx-auto w-full max-w-[420px] lg:mr-20"
       onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

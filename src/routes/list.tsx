@@ -166,7 +166,7 @@ function ListPage() {
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-5 backdrop-blur-md">
           <Users className="h-5 w-5 shrink-0 text-brand" />
           <p className="text-sm text-neutral-500 leading-relaxed">
-            Planning courses with friends? Share your shortlist link to compare schedule overlaps
+            Planning courses with friends? Share your shortlist link so everyone can see your picks
             before enrolment opens.
           </p>
         </div>

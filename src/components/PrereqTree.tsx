@@ -48,7 +48,7 @@ export function PrereqTree({ code }: { code: string }) {
 
   return (
     // The Study Eagle's chat panel keeps clear of anything marked data-eagle-avoid.
-    <div className="flex flex-wrap items-center gap-3" data-eagle-avoid>
+    <div className="flex flex-wrap items-center gap-3" data-eagle-avoid data-prereq-tree>
       {prereqs.length > 0 && (
         <>
           <div className="flex flex-wrap gap-2">
