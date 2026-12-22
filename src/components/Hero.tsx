@@ -181,10 +181,9 @@ export function Hero({ deck, major }: { deck: Course[]; major: string }) {
           </dl>
         </div>
 
-        {/* Featured course deck */}
-        <div className="animate-fade-in-up [animation-delay:0.4s] opacity-0">
-          <HeroDeck courses={deck} index={index} onIndexChange={setIndex} />
-        </div>
+        {/* Featured course deck. No entrance here: its photo is the largest thing on a phone,
+            and fading it in kept it invisible for a second after it had loaded. */}
+        <HeroDeck courses={deck} index={index} onIndexChange={setIndex} />
       </div>
 
       <div
