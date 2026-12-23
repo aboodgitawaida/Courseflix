@@ -12,9 +12,11 @@ npm run dev
 
 Before pushing: `npm run check` (typecheck, lint, formatting and tests). CI runs the same checks, plus a production build, on every pull request.
 
-## Refreshing instructors and terms
+## Refreshing class times, instructors and requirements
 
-`npm run timetable` pulls the current sections and published instructors from the U of T Timetable Builder and rewrites `src/lib/course-instructors.ts` and `src/lib/term-offerings.ts` (which courses run in which term, used by the term filter and the badge on course pages). It takes a few seconds and saves nothing if a page fails to load. Run it at the start of each term, and again if instructors change. For a new academic year, update `TERMS` at the top of `scripts/fetch-timetable.mjs` first, newest term first.
+`npm run timetable` pulls the current sections and published instructors from the U of T Timetable Builder and rewrites four files in `src/lib`: `course-instructors.ts`, `term-offerings.ts` (which courses run in which term), `term-details.ts` (online sections and enrolment limits) and `class-times-data.ts` (every section's days, times and rooms, used by course pages and the week planner). Pages show the date it last ran. It takes a few seconds and saves nothing if a page fails to load. Run it at the start of each term and again in the weeks around it, when sections still move. For a new academic year, update `TERMS` at the top of `scripts/fetch-timetable.mjs` first, newest term first. The day classes start is in `src/lib/key-dates.ts`, from the registrar's page.
+
+`npm run requirements` reads each program's Major from the UTM Academic Calendar into `src/lib/program-requirements-data.ts`, which decides what counts as "Your courses". Run it once a year, when the new calendar is published.
 
 ## Database changes
 

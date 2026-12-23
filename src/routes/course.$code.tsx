@@ -547,9 +547,11 @@ function CoursePage() {
 function SectionLabel({ n, children }: { n: string; children: React.ReactNode }) {
   return (
     <div className="mb-5 flex items-end gap-4 border-b border-white/[0.08] pb-3">
-      <span aria-hidden="true" className="text-outline font-mega text-4xl font-black leading-[0.8]">
-        {n}
-      </span>
+      <span
+        aria-hidden="true"
+        data-number={n}
+        className="text-outline font-mega text-4xl font-black leading-[0.8] before:content-[attr(data-number)]"
+      />
       <h2 className="font-display text-2xl font-bold tracking-tight md:text-3xl">{children}</h2>
     </div>
   );

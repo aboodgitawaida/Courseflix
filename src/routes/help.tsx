@@ -34,6 +34,14 @@ const FAQ = [
     a: "Open Rate courses from the menu, or go to courseflix.ca/rate. Pick your program, tick what you've taken, and each course is four quick taps: stars, difficulty, workload, and whether you'd take it again. You can start without an account and sign in when you're ready to post. Courses you've already rated are left as they are; edit those in My reviews.",
   },
   {
+    q: "How do I check that my courses fit together?",
+    a: "Save them with + and open My shortlist. It tries the lecture, tutorial and practical sections of every course running this term and shows weeks where nothing overlaps, starting with the fewest days on campus. Tap a course to take it in or out of the week. Times come from UTM's timetable on the date shown, and it can't see open seats, so check the official timetable before you enrol on ACORN.",
+  },
+  {
+    q: "What are “Your courses” based on?",
+    a: "The Major requirements on your program's page in the UTM Academic Calendar. They're a starting point: the official page, linked beside them, has the full rules, and Specialists and Minors ask for something different.",
+  },
+  {
     q: "Do I need an account to save courses?",
     a: "No. Without one, your shortlist stays in the browser you're using. When you sign in on that browser, those courses move to your account so you can see them on any device.",
   },
