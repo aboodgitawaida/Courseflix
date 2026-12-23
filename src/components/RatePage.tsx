@@ -26,6 +26,9 @@ const union = (old: string[], more: string[]) => [...new Set([...old, ...more])]
 const MAIN_BUTTON =
   "shine inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold text-primary-foreground shadow-lg shadow-brand/30 transition hover:bg-brand-glow disabled:opacity-60";
 
+/** On a narrow laptop window the perched eagle (7rem wide) would sit on the last tick circles. */
+const BESIDE_EAGLE = "lg:pr-[max(2.5rem,calc(7.75rem-(100vw-64rem)/2))]";
+
 /**
  * Rate many courses in one go: tick what you've taken, rate them one card at a time, then post.
  * All of it works before signing in; only posting needs an account.
@@ -194,7 +197,7 @@ export function RatePage({ step }: { step?: RateStep }) {
       <PageBackdrop />
       <TopNav />
       <main
-        className={`mx-auto max-w-5xl pb-24 md:px-10 ${view === "rate" ? "px-4 pt-3 md:pt-8" : "px-6 pt-10"}`}
+        className={`mx-auto max-w-5xl pb-24 md:px-10 ${view === "rate" ? "px-4 pt-3 md:pt-8" : `px-6 pt-10 ${BESIDE_EAGLE}`}`}
       >
         <Heading ref={heading} view={view} ready={ready.length} posted={posted.length} />
 
