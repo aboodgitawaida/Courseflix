@@ -62,6 +62,12 @@ function VerifyEmailPage() {
             <p className="mt-3 text-sm text-muted-foreground">
               You can now post course reviews. Thanks for helping keep Courseflix honest.
             </p>
+            <Link
+              to="/rate"
+              className="mt-6 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
+            >
+              Rate your courses
+            </Link>
           </>
         )}
         {status === "failed" && (
@@ -76,7 +82,7 @@ function VerifyEmailPage() {
         {status !== "checking" && (
           <Link
             to="/"
-            className="mt-6 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
+            className="mt-4 block rounded-full px-5 py-2.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
           >
             Back to browsing
           </Link>

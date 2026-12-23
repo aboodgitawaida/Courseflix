@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  RATINGS_PER_REQUEST,
+  parseRating,
+  parseRatings,
   parseShortlistCodes,
   parseShortlistCodesWithStats,
   parseShortlistSearch,
@@ -67,6 +70,42 @@ describe("validateRatingInput", () => {
 
   it("rejects malformed course codes", () => {
     expect(validateRatingInput({ ...validRating, course_code: "CSC108" })).toContain("course code");
+  });
+});
+
+describe("parseRating", () => {
+  it("tidies what the browser sent", () => {
+    expect(parseRating({ ...validRating, course_code: " csc108h5 ", prof_name: "  " })).toEqual({
+      ...validRating,
+      prof_name: null,
+      would_take_again: true,
+    });
+    expect(parseRating({ ...validRating, would_take_again: false }).would_take_again).toBe(false);
+  });
+
+  it("rejects missing answers instead of guessing them", () => {
+    expect(() => parseRating(null)).toThrow("course code");
+    expect(() => parseRating({ course_code: "CSC108H5" })).toThrow("1 to 5");
+    expect(() => parseRating({ ...validRating, comment: "x".repeat(5000) })).toThrow("1,000");
+  });
+});
+
+describe("parseRatings", () => {
+  const answered = { ...validRating, would_take_again: false };
+
+  it("accepts a group", () => {
+    expect(parseRatings([answered, { ...answered, course_code: "MAT102H5" }])).toHaveLength(2);
+  });
+
+  it("needs every question answered, including whether they'd take it again", () => {
+    expect(() => parseRatings([validRating])).toThrow("take it again");
+    expect(() => parseRatings([answered, null])).toThrow("take it again");
+    expect(() => parseRatings([{ ...answered, workload: 0 }])).toThrow("1 to 5");
+  });
+
+  it("limits how many one request can post", () => {
+    const tooMany = Array.from({ length: RATINGS_PER_REQUEST + 1 }, () => answered);
+    for (const bad of [[], tooMany, "CSC108H5", null]) expect(() => parseRatings(bad)).toThrow();
   });
 });
 

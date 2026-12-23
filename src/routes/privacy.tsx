@@ -143,7 +143,8 @@ function PrivacyPage() {
             <p>
               If you save courses without an account, that list also stays in your browser. If you
               later sign in on the same browser, those courses are added to your account and the
-              copy in your browser is removed.
+              copy in your browser is removed. Ratings you start on the “Rate your courses” page
+              also stay in your browser until you post them.
             </p>
           </Section>
 
@@ -170,7 +171,7 @@ function PrivacyPage() {
               </li>
               <li>Google: optional “Sign in with Google”.</li>
               <li>
-                Google Fonts: the site&apos;s fonts are loaded from Google, which receives your IP
+                Unsplash: most course pictures are loaded from Unsplash, which receives your IP
                 address when they load.
               </li>
             </ul>

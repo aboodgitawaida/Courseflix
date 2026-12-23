@@ -102,7 +102,10 @@ function ReviewsPage() {
           </span>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Review the courses you have rated and remove anything you no longer want to keep.
+          Review the courses you have rated and remove anything you no longer want to keep.{" "}
+          <Link to="/rate" className="font-semibold text-brand hover:underline">
+            Rate more courses
+          </Link>
         </p>
 
         {!signedIn ? (
@@ -132,13 +135,14 @@ function ReviewsPage() {
           <div className="mt-8 rounded-3xl glass p-6">
             <h2 className="font-display text-2xl">No reviews yet</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Rate a course and it will appear here.
+              Rate a course and it will appear here. You can do everything you&apos;ve taken in one
+              go.
             </p>
             <Link
-              to="/"
+              to="/rate"
               className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
             >
-              Browse courses
+              Rate your courses
             </Link>
           </div>
         ) : (

@@ -12,7 +12,7 @@ import { FeatureBento } from "@/components/FeatureBento";
 import { BracketBanner } from "@/components/BracketBanner";
 import { FEATURES } from "@/lib/features";
 import { TierView } from "@/components/TierView";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Star } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BIRD_COURSE_THRESHOLD, useBirdCourses } from "@/lib/ratings";
 import { COURSES, getRailsForMajor, getFeaturedDeckForMajor, type FilterId } from "@/lib/courses";
@@ -122,6 +122,7 @@ export function HomePage() {
                   <CourseRail rail={r} index={index} progressive />
                 </div>
                 {index === 0 && <ProgramPromptCard />}
+                {index === 1 && filter === "all" && <RatePrompt />}
               </Fragment>
             ))}
             {moreRows > 0 && (
@@ -166,6 +167,9 @@ export function HomePage() {
             </Link>
             <Link to="/list" className="transition hover:text-foreground">
               My shortlist
+            </Link>
+            <Link to="/rate" className="transition hover:text-foreground">
+              Rate your courses
             </Link>
             <Link to="/friends" className="transition hover:text-foreground">
               Friends
@@ -212,5 +216,31 @@ export function HomePage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** Student ratings are what the site runs on, so ask people who have courses behind them. */
+function RatePrompt() {
+  return (
+    <Link
+      to="/rate"
+      className="glass group mx-6 flex items-center gap-4 rounded-3xl p-4 transition hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 md:mx-10 md:gap-6 md:p-6"
+    >
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand/15 text-brand md:h-14 md:w-14">
+        <Star aria-hidden="true" className="h-6 w-6 fill-current" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-lg font-bold leading-tight md:text-2xl">
+          Taken a few courses?
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">
+          Rate them all on one page, four taps each.
+        </span>
+      </span>
+      <ArrowRight
+        aria-hidden="true"
+        className="h-5 w-5 shrink-0 text-brand transition group-hover:translate-x-1"
+      />
+    </Link>
   );
 }

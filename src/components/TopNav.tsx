@@ -64,6 +64,9 @@ export function TopNav() {
           <Link to="/list" className={desktopLink(pathname === "/list")}>
             My Shortlist
           </Link>
+          <Link to="/rate" className={desktopLink(pathname === "/rate")}>
+            Rate courses
+          </Link>
           {FEATURES.bracket && (
             <Link to="/bracket" className={desktopLink(pathname === "/bracket")}>
               Bracket

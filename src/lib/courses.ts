@@ -337,7 +337,7 @@ function diverse(list: Course[]): Course[] {
 // Big, well-known UTM first-year courses across faculties. They lead the feed for
 // visitors who haven't picked a program, so the first thing anyone sees is
 // recognisable rather than alphabetical (which put Anthropology first).
-const STARTER_CODES = [
+export const STARTER_CODES = [
   "PSY100Y5",
   "CSC108H5",
   "ECO101H5",
