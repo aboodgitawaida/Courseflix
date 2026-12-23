@@ -24,7 +24,7 @@
 - **A home feed for your program.** Pick one of 44 UTM programs and the feed rebuilds into rows: core courses, first- and second-year picks, upper-year seminars, lighter-workload options, and the courses that unlock the most others.
 - **A page for every course.** Official description, a "what this unlocks" prerequisite path, this term's instructors with Rate My Professors ratings, and links to the calendar, timetable and Reddit. Each page is server-rendered with its own SEO metadata.
 - **Bird courses and the danger zone.** Courses that r/UTM mostly calls easy glow gold; the ones it calls hard glow red. These are built from thousands of real Reddit comments (see [How the AI is used](#how-the-ai-is-used)).
-- **Student reviews.** Rate difficulty, workload and "would take again". Reviews are anonymous to the public, posting needs a confirmed email, and an AI check blocks threats, hate and doxxing without censoring honest criticism.
+- **Student reviews.** Rate difficulty, workload and "would take again", one course at a time or everything you've taken in one go at `/rate`. Reviews are anonymous to the public, posting needs a confirmed email, and an AI check blocks threats, hate and doxxing without censoring honest criticism.
 - **Shortlist, compare and share.** Save courses, compare them side by side, share a list as a link, or export it as an Instagram-story image.
 - **Friends.** Add classmates, see each other's shortlists (unless private) and get notified when a friend saves a course.
 - **The little things.** A ⌘K command palette, achievements, light and dark themes, installable as a phone app, and the Study Eagle: an animated pixel-art companion who reacts to what you do on the site.

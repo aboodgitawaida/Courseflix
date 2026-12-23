@@ -24,7 +24,9 @@ Migrations only add things (tables, columns with defaults, policies, functions).
 
 ## Who can post reviews
 
-Sign-up is instant ("Confirm email" is off in Supabase), so anyone can browse, save courses and add friends straight away. Posting a review requires a confirmed email: Google sign-ins count automatically, and email sign-ups click a one-time link the site sends through Resend (`src/lib/review-verification.ts`). The check runs in `submitReview` and in the `course_ratings` insert/update policies.
+Sign-up is instant ("Confirm email" is off in Supabase), so anyone can browse, save courses and add friends straight away. Posting a review requires a confirmed email: Google sign-ins count automatically, and email sign-ups click a one-time link the site sends through Resend (`src/lib/review-verification.ts`). The check runs in `submitReview` (one course), in `submitRatings` (the "Rate your courses" page, `/rate`) and in the `course_ratings` insert/update policies.
+
+`submitRatings` only ever adds reviews. If a student has already rated a course, that review is left exactly as it is; changing one goes through the course page.
 
 Email sign-ups who haven't confirmed see a small, dismissible reminder a few seconds after they arrive (`ConfirmEmailReminder`). It shows their address, so typos get noticed, and sends the same one-time link. Dismissing it hides it for 3 days. Nothing is blocked.
 
@@ -40,7 +42,7 @@ To turn it off again, reverse the order: switch off captcha in Supabase first, t
 
 ## Review moderation
 
-New and edited reviews go through the `submitReview` server function, which can ask Claude to check the comment and instructor field against a deliberately lenient policy in `src/lib/review-moderation.server.ts`. Only threats, hate, sexual harassment, someone's private information and spam are blocked; harsh opinions, profanity and criticism of instructors are published.
+New and edited reviews go through the `submitReview` server function, and reviews posted from `/rate` go through `submitRatings` (up to 10 at a time). Both can ask Claude to check the comment and instructor field against a deliberately lenient policy in `src/lib/review-moderation.server.ts`. Only threats, hate, sexual harassment, someone's private information and spam are blocked; harsh opinions, profanity and criticism of instructors are published.
 
 - The check runs only when `ANTHROPIC_API_KEY` is set in Vercel. Without it, reviews publish unchecked.
 - If the check fails (API error, timeout), the review is published and logged as `review_moderation_failed`. Blocked attempts are logged as `review_blocked` with the category only, never the text.

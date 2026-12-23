@@ -30,6 +30,10 @@ const FAQ = [
     a: "Reviews need a confirmed email so nobody can post under someone else's address. Google sign-ins count automatically. If you signed up with email and password, use the prompt on any course page to send yourself a one-time link; it works for 24 hours.",
   },
   {
+    q: "How do I rate all my courses at once?",
+    a: "Open Rate courses from the menu, or go to courseflix.ca/rate. Pick your program, tick what you've taken, and each course is four quick taps: stars, difficulty, workload, and whether you'd take it again. You can start without an account and sign in when you're ready to post. Courses you've already rated are left as they are; edit those in My reviews.",
+  },
+  {
     q: "Do I need an account to save courses?",
     a: "No. Without one, your shortlist stays in the browser you're using. When you sign in on that browser, those courses move to your account so you can see them on any device.",
   },

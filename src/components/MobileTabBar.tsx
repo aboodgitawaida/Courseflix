@@ -6,6 +6,7 @@ import {
   Code2,
   Home,
   LifeBuoy,
+  ListChecks,
   LogIn,
   Search,
   Settings,
@@ -27,6 +28,7 @@ const ME_PATHS = [
   "/wrapped",
   "/friends",
   "/achievements",
+  "/rate",
   "/reviews",
   "/settings",
   "/help",
@@ -65,6 +67,7 @@ export function MobileTabBar() {
 
   const meLinks = [
     ...(signedIn ? [] : [{ to: "/auth" as const, label: "Sign in", icon: LogIn }]),
+    { to: "/rate" as const, label: "Rate my courses", icon: ListChecks },
     ...(FEATURES.bracket
       ? [{ to: "/bracket" as const, label: "Hardest course bracket", icon: Swords }]
       : []),

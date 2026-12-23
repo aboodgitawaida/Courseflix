@@ -31,6 +31,47 @@ export function validateRatingInput(input: RatingValidationInput) {
   return null;
 }
 
+const cleanText = (value: unknown, max: number) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+
+export type ParsedRating = RatingValidationInput & { would_take_again: boolean };
+
+/** Turns what a browser sent into a rating, or throws with a message for the student. */
+export function parseRating(
+  raw: Partial<Record<keyof ParsedRating, unknown>> | null | undefined,
+): ParsedRating {
+  const input: ParsedRating = {
+    course_code: String(raw?.course_code ?? "")
+      .trim()
+      .toUpperCase(),
+    rating: Number(raw?.rating),
+    difficulty: Number(raw?.difficulty),
+    workload: Number(raw?.workload),
+    would_take_again: raw?.would_take_again !== false,
+    prof_name: cleanText(raw?.prof_name, 81),
+    comment: cleanText(raw?.comment, 1001),
+  };
+  const error = validateRatingInput(input);
+  if (error) throw new Error(error);
+  return input;
+}
+
+/** The most ratings one request may post (each comment is checked before it's published). */
+export const RATINGS_PER_REQUEST = 10;
+
+/** The same for a group. "Take again" has to be answered here: it is never assumed. */
+export function parseRatings(raw: unknown): ParsedRating[] {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > RATINGS_PER_REQUEST) {
+    throw new Error(`Post between 1 and ${RATINGS_PER_REQUEST} ratings at a time.`);
+  }
+  return raw.map((item: Partial<ParsedRating> | null) => {
+    if (typeof item?.would_take_again !== "boolean") {
+      throw new Error("Every rating needs an answer to “Would you take it again?”.");
+    }
+    return parseRating(item);
+  });
+}
+
 export function parseShortlistCodes(raw: string[], isKnownCourse: (code: string) => boolean) {
   return parseShortlistCodesWithStats(raw, isKnownCourse).codes;
 }

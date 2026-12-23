@@ -10,7 +10,7 @@ import { sendReviewVerification } from "@/lib/review-verification";
 const DISMISS_PREFIX = "courseflix.confirm-email.dismissed.";
 const SNOOZE_MS = 3 * 24 * 60 * 60 * 1_000;
 const SHOW_AFTER_MS = 8_000;
-const HIDDEN_ON = ["/auth", "/verify-email"];
+const HIDDEN_ON = ["/auth", "/verify-email", "/rate"]; // the rating page asks by itself
 
 function dismissedRecently(userId: string) {
   try {

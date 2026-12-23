@@ -124,7 +124,7 @@
   --secondary: #e2e8f0;
   --secondary-foreground: #111827;
   --muted: #e2e8f0;
-  --muted-foreground: #64748b;
+  --muted-foreground: #5b6a80; /* 4.5:1 or better, on tinted tiles too */
   --accent: #fee2e2;
   --accent-foreground: #111827;
   --destructive: #dc2626;
@@ -810,6 +810,12 @@
   background: rgb(23 18 13 / 0.92);
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
   overflow: hidden;
+}
+/* Pages with their own button in that corner, such as the quick rating page. */
+body:has([data-eagle-hide-tuck]) .study-eagle-tuck,
+/* Rating cards need the whole height of a phone, and have their own way back. */
+body:has([data-hide-tabbar]) .mobile-tabbar {
+  display: none;
 }
 .study-eagle-tuck-face {
   width: 100%;

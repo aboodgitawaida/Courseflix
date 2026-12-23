@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { Download, Share, X } from "lucide-react";
 
 const DISMISS_KEY = "courseflix.install.dismissed";
@@ -29,6 +30,7 @@ function write(key: string, value: string) {
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [mode, setMode] = useState<"android" | "ios" | null>(null);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const standalone =
@@ -70,7 +72,8 @@ export function InstallPrompt() {
     dismiss();
   }
 
-  if (!mode) return null;
+  // It would cover the rating page's own button at the bottom of the screen.
+  if (!mode || pathname === "/rate") return null;
 
   return (
     <div

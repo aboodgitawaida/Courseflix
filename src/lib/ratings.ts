@@ -370,7 +370,9 @@ export function useReviewVerification(user: User | null) {
       if (error) return true;
       return Boolean(data);
     },
-    staleTime: 5 * 60_000,
+    // The link usually opens in another tab, so while the answer is "not yet" it is checked again
+    // each time someone comes back to this one.
+    staleTime: (query) => (query.state.data === false ? 0 : 5 * 60_000),
   });
   if (!user) return { verified: false, loading: false };
   if (viaProvider) return { verified: true, loading: false };

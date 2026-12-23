@@ -17,6 +17,7 @@ import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as ListRouteImport } from './routes/list'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RateRouteImport } from './routes/rate'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -64,6 +65,11 @@ const ListRoute = ListRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RateRoute = RateRouteImport.update({
+  id: '/rate',
+  path: '/rate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReviewsRoute = ReviewsRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/help': typeof HelpRoute
   '/list': typeof ListRoute
   '/privacy': typeof PrivacyRoute
+  '/rate': typeof RateRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/list': typeof ListRoute
   '/privacy': typeof PrivacyRoute
+  '/rate': typeof RateRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/help': typeof HelpRoute
   '/list': typeof ListRoute
   '/privacy': typeof PrivacyRoute
+  '/rate': typeof RateRoute
   '/reviews': typeof ReviewsRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/list'
     | '/privacy'
+    | '/rate'
     | '/reviews'
     | '/settings'
     | '/terms'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/list'
     | '/privacy'
+    | '/rate'
     | '/reviews'
     | '/settings'
     | '/terms'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/list'
     | '/privacy'
+    | '/rate'
     | '/reviews'
     | '/settings'
     | '/terms'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   HelpRoute: typeof HelpRoute
   ListRoute: typeof ListRoute
   PrivacyRoute: typeof PrivacyRoute
+  RateRoute: typeof RateRoute
   ReviewsRoute: typeof ReviewsRoute
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rate': {
+      id: '/rate'
+      path: '/rate'
+      fullPath: '/rate'
+      preLoaderRoute: typeof RateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reviews': {
@@ -373,6 +393,7 @@ const rootRouteChildren: RootRouteChildren = {
   HelpRoute: HelpRoute,
   ListRoute: ListRoute,
   PrivacyRoute: PrivacyRoute,
+  RateRoute: RateRoute,
   ReviewsRoute: ReviewsRoute,
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,

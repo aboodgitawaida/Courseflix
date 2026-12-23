@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { validateRatingInput } from "./validation";
+import { parseRating } from "./validation";
 import { serverLog } from "./server-log";
 
 export type SubmitReviewInput = {
@@ -13,30 +13,12 @@ export type SubmitReviewInput = {
   comment: string | null;
 };
 
-const clean = (value: unknown, max: number) =>
-  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
-
 // Reviews are written here rather than straight from the browser so the
 // moderation check can't be skipped. The review_moderation migration removes
 // direct INSERT/UPDATE on course_ratings for signed-in users.
 export const submitReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((raw: SubmitReviewInput): SubmitReviewInput => {
-    const input: SubmitReviewInput = {
-      course_code: String(raw?.course_code ?? "")
-        .trim()
-        .toUpperCase(),
-      rating: Number(raw?.rating),
-      difficulty: Number(raw?.difficulty),
-      workload: Number(raw?.workload),
-      would_take_again: raw?.would_take_again !== false,
-      prof_name: clean(raw?.prof_name, 81),
-      comment: clean(raw?.comment, 1001),
-    };
-    const error = validateRatingInput(input);
-    if (error) throw new Error(error);
-    return input;
-  })
+  .validator((raw: SubmitReviewInput): SubmitReviewInput => parseRating(raw))
   .handler(async ({ data, context }): Promise<{ success?: boolean; error?: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { canPostReviews } = await import("./review-verification.server");
