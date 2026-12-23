@@ -28,18 +28,28 @@ Command.displayName = CommandPrimitive.displayName;
 const CommandDialog = ({
   children,
   shouldFilter = false,
+  value,
+  onValueChange,
   ...props
-}: DialogProps & { shouldFilter?: boolean }) => {
+}: DialogProps &
+  Pick<
+    React.ComponentPropsWithoutRef<typeof CommandPrimitive>,
+    "shouldFilter" | "value" | "onValueChange"
+  >) => {
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0">
+      {/* Pinned to the top: a phone keyboard covers the bottom half, and results grow downwards. */}
+      <DialogContent className="search-dialog flex flex-col gap-0 overflow-hidden p-0">
         <DialogTitle className="sr-only">Search courses</DialogTitle>
         <DialogDescription className="sr-only">
-          Search UTM courses by code, title, department or tag.
+          Search UTM courses by code, title, subject or professor, or by what you need, like easy
+          electives.
         </DialogDescription>
         <Command
           shouldFilter={shouldFilter}
-          className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+          value={value}
+          onValueChange={onValueChange}
+          className="min-h-0 flex-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-14 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3"
         >
           {children}
         </Command>
@@ -52,12 +62,13 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
+  <div className="flex shrink-0 items-center border-b pl-4 pr-12" cmdk-input-wrapper="">
     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        // 16px: iPhones zoom the whole page into any smaller text box.
+        "flex h-10 w-full rounded-md bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
@@ -73,7 +84,7 @@ const CommandList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
+    className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-hidden", className)}
     {...props}
   />
 ));

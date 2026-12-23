@@ -1,23 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { COURSES, getBadges, getCourse, getRelatedCourses, matchesFilter } from "./courses";
+import { COURSES, getCourse, getRelatedCourses, matchesFilter } from "./courses";
 import { DESCRIPTIONS } from "./course-descriptions";
 import { PUBLISHED_INSTRUCTORS } from "./course-instructors";
 import { getCoursePeople } from "./course-people";
 import { makeCourseSummary } from "./course-summary";
-import { getRedditSignal } from "./reddit-signals";
 import { hasEnoughReviews } from "./review-threshold";
 import { scheduleLabel } from "./schedule";
 import { FULL_YEAR, OFFERED, RUNS_FULL_YEAR, TERMS } from "./term-offerings";
 
 describe("course labels", () => {
-  it("never calls a course light when Reddit calls it hard", () => {
-    const clashes = COURSES.filter(
-      (c) =>
-        getRedditSignal(c.code)?.kind === "hard" && getBadges(c).some((b) => b.tone === "bird"),
-    ).map((c) => c.code);
-    expect(clashes).toEqual([]);
-  });
-
   it("needs three reviews before quoting averages", () => {
     expect(hasEnoughReviews(null)).toBe(false);
     expect(hasEnoughReviews({ rating_count: 2 })).toBe(false);

@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import { getCourse, searchCourses, type Course } from "@/lib/courses";
+import { getCourse, type Course } from "@/lib/courses";
+import { searchCatalogue } from "@/lib/search";
 import { getMajor } from "@/lib/majors";
 import { pickGroups } from "@/lib/pick-courses";
 import { openProgramPicker } from "@/lib/program-picker";
@@ -24,7 +25,10 @@ export function RatePick({
   const groups = useMemo(() => pickGroups(major), [major]);
   const [open, setOpen] = useState<string[]>([]);
   const [query, setQuery] = useState("");
-  const results = useMemo(() => searchCourses(query, 12), [query]);
+  const results = useMemo(
+    () => searchCatalogue(query, {}, 12).hits.map((hit) => hit.course),
+    [query],
+  );
   // Found through search, or ticked before switching program.
   const extras = useMemo(() => {
     const listed = new Set(groups.flatMap((g) => g.courses.map((c) => c.code)));

@@ -2,7 +2,9 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { TopNav } from "@/components/TopNav";
 import { CourseCard } from "@/components/CourseCard";
 import { RatingSection } from "@/components/RatingSection";
-import { PrereqTree } from "@/components/PrereqTree";
+import { ClassTimes } from "@/components/ClassTimes";
+import { TermFact } from "@/components/CourseGlance";
+import { LinkedCodes, PrereqTree } from "@/components/PrereqTree";
 import { CourseFacts } from "@/components/CourseFacts";
 import { FriendsOnCourse } from "@/components/FriendsOnCourse";
 import { countUnlocks, getCourse, getRelatedCourses } from "@/lib/courses";
@@ -12,27 +14,41 @@ import { useSaveCourse } from "@/hooks/use-save-course";
 import { useCourseStats } from "@/lib/ratings";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
 import { calendarUrl } from "@/lib/links";
-import { toast } from "sonner";
 import {
   ArrowLeft,
   Plus,
   Check,
   Share2,
+  GitCompare,
   GraduationCap,
   Star,
-  CalendarCheck,
   ArrowUpRight,
   ExternalLink,
 } from "lucide-react";
 import { Spotlight } from "@/components/Spotlight";
+import { useCourseUI } from "@/hooks/use-course-ui";
+import { useMajor } from "@/hooks/use-major";
 import { useReveal } from "@/hooks/use-reveal";
 import { Burst } from "@/components/Burst";
 import { useEffect, useState } from "react";
 import { jsonLd, pageHead, siteUrl } from "@/lib/site";
-import { rmpTorontoSearchUrl, rmpUtmSearchUrl, timetableUrl } from "@/lib/links";
+import { rmpUtmSearchUrl, timetableUrl } from "@/lib/links";
+import {
+  creditsLabel,
+  entryNote,
+  formatDay,
+  isOnline,
+  runsThisTerm,
+  termNote,
+  THIS_TERM,
+} from "@/lib/glance";
+import { requirementRole } from "@/lib/program-requirements";
+import { parsePrereqs } from "@/lib/prereqs";
 import { scheduleLabel } from "@/lib/schedule";
+import { shareLink } from "@/lib/share";
 import { TERMS, TIMETABLE_RETRIEVED } from "@/lib/term-offerings";
 import { MIN_REVIEWS_TO_QUOTE, hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
+import { loadClassTimes } from "@/lib/class-times";
 import { loadDescriptions } from "@/lib/course-description";
 import { recordSubjectInterest } from "@/lib/interest";
 import { useCourseRarity } from "@/lib/course-rarity";
@@ -45,14 +61,16 @@ export const Route = createFileRoute("/course/$code")({
     if (!course) throw notFound();
     // Runs on the server for a first visit, so the browser gets this course's data and
     // not the files covering all of them.
-    const [descriptions, { getCoursePeople }] = await Promise.all([
+    const [descriptions, { getCoursePeople }, times] = await Promise.all([
       loadDescriptions(),
       import("@/lib/course-people"),
+      loadClassTimes(),
     ]);
     return {
       course,
       description: descriptions[course.code] ?? "",
       people: getCoursePeople(course.code),
+      sections: times[THIS_TERM]?.[course.code] ?? [],
       related: getRelatedCourses(course).map((c) => c.code),
     };
   },
@@ -109,7 +127,7 @@ export const Route = createFileRoute("/course/$code")({
 });
 
 function CoursePage() {
-  const { course, description, people, related } = Route.useLoaderData();
+  const { course, description, people, sections, related } = Route.useLoaderData();
   const [c1, c2] = course.poster;
   const [imageSrc, setImageSrc] = useState(() =>
     // Blurred and dimmed behind the title, so a mid-size image looks the same.
@@ -127,8 +145,22 @@ function CoursePage() {
     reddit: getRedditOpinion(course.code),
     people,
     hours: course.hours,
+    credits: course.credits,
     unlocks: countUnlocks(course.code),
   });
+  const { major } = useMajor();
+  const role = requirementRole(major, course.code);
+  const { compare, toggleCompare } = useCourseUI();
+  const comparing = compare.includes(course.code);
+  const closed = entryNote(course.code);
+  // "LEC0101" to whoever teaches it this term.
+  const teachers = new Map(
+    people.flatMap((p) =>
+      p.teaching
+        .filter((t) => t.term === THIS_TERM)
+        .flatMap((t) => t.sections.map((section) => [section, p.name] as const)),
+    ),
+  );
   const [burst, setBurst] = useState(0);
   const rarityInfo = useCourseRarity(course.code);
   const { rarity } = rarityInfo;
@@ -177,22 +209,16 @@ function CoursePage() {
             aria-hidden="true"
             className="mesh-blob -right-32 top-10 -z-10 h-[420px] w-[420px] bg-brand/20"
           />
-          <div
-            aria-hidden="true"
-            className="text-outline pointer-events-none absolute -bottom-4 left-0 -z-10 select-none whitespace-nowrap font-mega text-[18vw] font-black leading-none"
-          >
-            {course.code}
-          </div>
           {rarity && (
             <div className="rfx-flat absolute inset-0 -z-10">
               <RarityFx rarity={rarity} />
             </div>
           )}
 
-          <div className="relative px-6 pb-24 pt-10 md:px-10 md:pb-32 md:pt-14">
+          <div className="relative px-6 pb-20 pt-6 md:px-10 md:pb-28 md:pt-14">
             <Link
               to="/"
-              className="glass mb-10 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition hover:-translate-x-0.5 hover:text-foreground"
+              className="glass mb-7 md:mb-10 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition hover:-translate-x-0.5 hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" /> Browse
             </Link>
@@ -200,13 +226,9 @@ function CoursePage() {
               <span className="rounded-full bg-brand px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-foreground">
                 {course.subject}
               </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground/70">
-                {course.area} · {course.credits} credit{course.credits === 1 ? "" : "s"}
-                {course.hours ? ` · ${course.hours}` : ""}
-              </span>
               <RedditSays info={rarityInfo} code={course.code} size="lg" />
             </div>
-            <h1 className="mt-5 font-mega text-[clamp(2.8rem,9vw,8rem)] font-black leading-[0.9] tracking-[-0.05em]">
+            <h1 className="course-title mt-5 font-mega text-[clamp(2.8rem,9vw,8rem)] font-black leading-[0.9] tracking-[-0.05em]">
               <span className="word-mask">
                 <span className="word-in" style={{ animationDelay: "0.1s" }}>
                   <span className={rarity ? "rarity-title" : undefined}>{course.code}</span>
@@ -217,26 +239,28 @@ function CoursePage() {
               {course.title}
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-2 animate-fade-in-up opacity-0 [animation-delay:0.45s]">
-              <span
-                className={`glass inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${schedule ? "border-emerald-500/40 text-emerald-300" : "text-muted-foreground"}`}
-              >
-                <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {schedule ?? "Not on this year's timetable"}
-              </span>
-              {course.tags.map((t) => (
-                <span key={t} className="glass rounded-full px-3 py-1 text-xs font-medium">
-                  {t}
+            <div className="mt-6 flex flex-wrap gap-2 [&_.fact]:px-3 [&_.fact]:py-1.5 [&_.fact]:text-xs">
+              <TermFact code={course.code} />
+              {course.area !== course.subject && (
+                <span className="fact">Counts as {course.area}</span>
+              )}
+              {course.credits > 0 && <span className="fact">{creditsLabel(course.credits)}</span>}
+              {isOnline(course.code) && <span className="fact">Online</span>}
+              {closed && <span className="fact fact-warn">{closed}</span>}
+              {role && (
+                <span className="fact fact-yours">
+                  <Check aria-hidden="true" />
+                  {role === "core" ? "Your major needs it" : "Counts for your major"}
                 </span>
-              ))}
+              )}
             </div>
 
-            <div className="mt-9 flex flex-wrap gap-3 animate-fade-in-up opacity-0 [animation-delay:0.55s]">
+            <div className="mt-8 flex flex-wrap gap-2 sm:gap-3 animate-fade-in-up opacity-0 [animation-delay:0.55s]">
               <span className="relative inline-flex">
                 <button
                   onClick={onShortlist}
                   aria-pressed={saved}
-                  className="shine inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-2xl shadow-brand/40 transition hover:bg-brand-glow active:scale-[0.98]"
+                  className="shine inline-flex items-center gap-2 rounded-full bg-brand px-4 py-3.5 text-sm font-semibold sm:px-6 text-primary-foreground shadow-2xl shadow-brand/40 transition hover:bg-brand-glow active:scale-[0.98]"
                 >
                   {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                   {saved ? "In your shortlist" : "Add to shortlist"}
@@ -244,13 +268,27 @@ function CoursePage() {
                 <Burst trigger={burst} />
               </span>
               <button
-                onClick={() => {
-                  navigator.clipboard?.writeText(window.location.href);
-                  toast.success("Link copied");
-                }}
-                className="glass inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition hover:border-brand/50 active:scale-[0.98]"
+                type="button"
+                onClick={() => toggleCompare(course.code)}
+                aria-pressed={comparing}
+                className="glass inline-flex items-center gap-2 rounded-full px-4 py-3.5 text-sm font-semibold transition hover:border-brand/50 active:scale-[0.98] sm:px-5"
               >
-                <Share2 className="h-4 w-4" /> Share
+                {comparing ? <Check className="h-4 w-4" /> : <GitCompare className="h-4 w-4" />}
+                {comparing ? "Comparing" : "Compare"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void shareLink({
+                    title: course.code,
+                    text: `${course.code}: ${course.title}`,
+                    url: siteUrl(`/course/${course.code}`),
+                  })
+                }
+                className="glass inline-flex items-center gap-2 rounded-full px-4 py-3.5 text-sm font-semibold transition hover:border-brand/50 active:scale-[0.98] sm:px-5"
+              >
+                <Share2 className="h-4 w-4" />
+                <span className="max-sm:sr-only">Share</span>
               </button>
             </div>
           </div>
@@ -326,10 +364,28 @@ function CoursePage() {
             </div>
 
             <div>
-              <SectionLabel n="02">Prerequisite path</SectionLabel>
+              <SectionLabel n="02">When it meets</SectionLabel>
+              {sections.length > 0 ? (
+                <ClassTimes code={course.code} raw={sections} teachers={teachers} />
+              ) : (
+                <p className="text-sm leading-relaxed text-foreground/80">
+                  {runsThisTerm(course.code)
+                    ? `Running in ${THIS_TERM}. Its times aren’t posted yet.`
+                    : schedule
+                      ? `${termNote(course.code).label}, so you can’t start it in ${THIS_TERM}.`
+                      : "It isn’t on this year’s timetable, so nobody can take it right now."}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <SectionLabel n="03">Before and after</SectionLabel>
               <PrereqTree code={course.code} />
-              {course.prereqRaw && (
-                <p className="mt-3 text-xs text-muted-foreground">{course.prereqRaw}</p>
+              {/* The tree is a reading of this, so the calendar's own words stay beside it. */}
+              {course.prereqRaw !== course.prereqs[0] && parsePrereqs(course.prereqRaw) && (
+                <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                  In the calendar’s words: <LinkedCodes text={course.prereqRaw} />
+                </p>
               )}
             </div>
 
@@ -343,7 +399,7 @@ function CoursePage() {
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <GraduationCap className="h-5 w-5 text-brand" />
-                <h3 className="font-display text-xl font-bold">Published instructors</h3>
+                <h3 className="font-display text-xl font-bold">Who teaches it</h3>
               </div>
               <div className="space-y-2">
                 {people.length === 0 && (
@@ -384,15 +440,19 @@ function CoursePage() {
                           </div>
                           {rmp ? (
                             <div className="mt-2 space-y-1">
-                              <div className="text-xs text-muted-foreground">{rmp.institution}</div>
+                              {!/mississauga/i.test(rmp.institution) && (
+                                <div className="text-xs text-muted-foreground">
+                                  {rmp.institution}
+                                </div>
+                              )}
                               <a
                                 href={rmp.profileUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex text-xs text-brand hover:underline"
+                                className="inline-flex text-xs text-foreground/80 underline decoration-white/25 underline-offset-4 transition hover:decoration-brand"
                               >
                                 {score
-                                  ? `${score.reviewCount} Rate My Professors reviews · retrieved ${score.retrievedAt}`
+                                  ? `${score.reviewCount} review${score.reviewCount === 1 ? "" : "s"} on Rate My Professors, ${formatDay(score.retrievedAt)}`
                                   : "View on Rate My Professors"}
                               </a>
                             </div>
@@ -404,15 +464,7 @@ function CoursePage() {
                                 rel="noopener noreferrer"
                                 className="text-muted-foreground hover:text-brand hover:underline"
                               >
-                                Search UTM RMP
-                              </a>
-                              <a
-                                href={rmpTorontoSearchUrl(p.name)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-muted-foreground hover:text-brand hover:underline"
-                              >
-                                Search University of Toronto RMP
+                                Find them on Rate My Professors
                               </a>
                             </div>
                           )}
@@ -428,7 +480,7 @@ function CoursePage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-brand hover:underline"
                   >
-                    Updated {TIMETABLE_RETRIEVED} · check the live timetable{" "}
+                    As of {formatDay(TIMETABLE_RETRIEVED)}. Check the live timetable{" "}
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
@@ -465,24 +517,6 @@ function CoursePage() {
                 ))}
               </div>
             </div>
-
-            {course.prereqs.length > 0 && (
-              <div>
-                <h3 className="font-display text-xl font-bold mb-3">Prereqs</h3>
-                <div className="flex flex-wrap gap-2">
-                  {course.prereqs.map((p) => (
-                    <Link
-                      key={p}
-                      to="/course/$code"
-                      params={{ code: p }}
-                      className="glass rounded-full px-3.5 py-1.5 font-mega text-xs font-bold transition hover:border-brand/60 hover:text-brand"
-                    >
-                      {p}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
           </aside>
         </section>
 

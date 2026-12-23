@@ -29,6 +29,7 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "timetable": "node scripts/fetch-timetable.mjs",
+    "requirements": "node scripts/fetch-requirements.mjs",
     "reddit-reviews": "node scripts/scrape-reddit-reviews.mjs",
     "reddit-context": "node scripts/add-reddit-context.mjs",
     "reddit-classify": "node scripts/classify-reddit-reviews.mjs",

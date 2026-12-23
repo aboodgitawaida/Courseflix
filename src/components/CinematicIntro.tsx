@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { INTRO_PLAYED_CLASS as PLAYED_CLASS, INTRO_SESSION_KEY as SESSION_KEY } from "@/lib/intro";
 
-const INTRO_MS = 2500;
+/** Long enough to read the name, short enough not to be in the way. */
+const INTRO_MS = 1400;
 export function CinematicIntro() {
   const [visible, setVisible] = useState(true);
   const finishedRef = useRef(false);
@@ -54,28 +55,17 @@ export function CinematicIntro() {
               key={i}
               aria-hidden="true"
               className="intro-letter"
-              style={{ animationDelay: `${0.15 + i * 0.05}s` }}
+              style={{ animationDelay: `${0.05 + i * 0.03}s` }}
             >
               {ch}
             </span>
           ))}
         </div>
         <div className="intro-streak mt-4 h-[2px] w-[min(70vw,560px)] bg-gradient-to-r from-transparent via-brand to-transparent shadow-[0_0_24px_4px_rgba(229,9,20,0.55)]" />
-        <div className="mt-5 text-[10px] font-semibold uppercase tracking-[0.5em] text-neutral-500 opacity-0 animate-fade-in-up [animation-delay:1s]">
+        <div className="mt-5 text-[10px] font-semibold uppercase tracking-[0.5em] text-neutral-500 opacity-0 animate-fade-in-up [animation-delay:0.4s]">
           UTM · Course discovery
         </div>
       </div>
-
-      <button
-        type="button"
-        className="absolute bottom-8 right-8 z-20 rounded-full border border-white/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-400 transition-colors hover:border-white/40 hover:text-white"
-        onClick={(e) => {
-          e.stopPropagation();
-          finish();
-        }}
-      >
-        Skip
-      </button>
     </div>
   );
 }

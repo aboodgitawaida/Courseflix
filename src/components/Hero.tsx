@@ -1,5 +1,8 @@
-import { Link } from "@tanstack/react-router";
-import { COURSES, SUBJECTS, type Course } from "@/lib/courses";
+import { COURSES, type Course } from "@/lib/courses";
+import { THIS_TERM } from "@/lib/glance";
+import { classesStartNote } from "@/lib/key-dates";
+import { openProgramPicker } from "@/lib/program-picker";
+import { REDDIT_OPINIONS } from "@/lib/reddit-signals";
 import { ArrowRight, Search } from "lucide-react";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { prefersReducedMotion } from "@/hooks/use-reveal";
@@ -58,7 +61,16 @@ function Magnetic({ children, className = "" }: { children: React.ReactNode; cla
   );
 }
 
-export function Hero({ deck, major }: { deck: Course[]; major: string }) {
+export function Hero({
+  deck,
+  program,
+  onSeeLineup,
+}: {
+  deck: Course[];
+  /** The chosen program's name, if there is one. */
+  program: string | null;
+  onSeeLineup: () => void;
+}) {
   const { setSearchOpen } = useCourseUI();
   const [index, setIndex] = useState(0);
   const deckKey = deck.map((c) => c.code).join();
@@ -102,7 +114,9 @@ export function Hero({ deck, major }: { deck: Course[]; major: string }) {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
             </span>
-            Now streaming · {major}
+            <span suppressHydrationWarning>
+              {THIS_TERM} · {program ?? classesStartNote() ?? "Every UTM course"}
+            </span>
           </div>
 
           <h1 className="font-mega text-[clamp(2.5rem,5.4vw,5.6rem)] font-extrabold leading-[0.95] tracking-[-0.05em]">
@@ -125,22 +139,22 @@ export function Hero({ deck, major }: { deck: Course[]; major: string }) {
           </h1>
 
           <p className="mt-5 max-w-xl text-base md:mt-7 leading-relaxed text-muted-foreground md:text-lg animate-fade-in-up [animation-delay:0.6s] opacity-0">
-            Every UTM course in one feed, sorted into rows for your program. Student ratings,
-            bird-course signals and prereq trees — no Reddit archaeology required.
+            Every UTM course: what Reddit really thinks of it, who teaches it, when it runs and what
+            you need first. Free, no account needed.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3 md:mt-9 animate-fade-in-up [animation-delay:0.75s] opacity-0">
             <Magnetic>
-              <Link
-                to="/course/$code"
-                params={{ code: feat.code }}
+              <button
+                type="button"
+                onClick={program ? onSeeLineup : openProgramPicker}
                 className="shine group inline-flex items-center gap-2.5 rounded-full bg-brand py-3.5 pl-6 pr-3.5 text-sm font-semibold text-primary-foreground shadow-2xl shadow-brand/40 transition hover:bg-brand-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.98]"
               >
-                Start with {feat.code}
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-rotate-45">
+                {program ? "See your lineup" : "Pick your program"}
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20 transition-transform duration-300 group-hover:translate-x-0.5">
                   <ArrowRight className="h-4 w-4" />
                 </span>
-              </Link>
+              </button>
             </Magnetic>
             <button
               onClick={() => setSearchOpen(true)}
@@ -167,10 +181,10 @@ export function Hero({ deck, major }: { deck: Course[]; major: string }) {
             </div>
             <div>
               <dt className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                Subjects
+                Reddit opinions
               </dt>
               <dd className="mt-1 font-mega text-2xl font-bold md:text-3xl">
-                <CountUp value={SUBJECTS.length} />
+                <CountUp value={REDDIT_OPINIONS} />
               </dd>
             </div>
             <div>

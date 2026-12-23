@@ -38,10 +38,9 @@ export function TopNav() {
   return (
     <header className="sticky top-0 z-[var(--z-nav)] px-3 pt-3 md:px-6">
       <div
-        className={`glass mx-auto flex h-14 items-center gap-2 rounded-full pl-5 pr-2 transition-all duration-500 md:gap-3 ${
-          scrolled
-            ? "max-w-6xl bg-background/95 shadow-2xl shadow-black/40 lg:bg-background/70"
-            : "max-w-[1600px]"
+        data-scrolled={scrolled || undefined}
+        className={`topbar glass mx-auto flex h-14 items-center gap-2 rounded-full pl-5 pr-2 transition-all duration-500 md:gap-3 ${
+          scrolled ? "max-w-6xl shadow-2xl shadow-black/40" : "max-w-[1600px]"
         }`}
       >
         <Link
@@ -101,7 +100,7 @@ export function TopNav() {
         <button
           onClick={() => setSearchOpen(true)}
           aria-label="Search courses"
-          className="ml-auto grid h-9 w-9 place-items-center rounded-full transition hover:bg-white/10 sm:hidden lg:grid xl:hidden"
+          className="ml-auto hidden h-9 w-9 place-items-center rounded-full transition hover:bg-white/10 lg:grid xl:hidden"
         >
           <Search className="h-4 w-4" />
         </button>

@@ -12,6 +12,7 @@ import {
 import { TopNav } from "@/components/TopNav";
 import { PageBackdrop } from "@/components/PageBackdrop";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { JoinButtons } from "@/components/JoinButtons";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { useAuth } from "@/hooks/use-auth";
 import { avatarSrc } from "@/lib/profile";
@@ -27,7 +28,8 @@ import {
   useRespondToRequest,
   useSendFriendRequest,
 } from "@/lib/social";
-import { pageHead } from "@/lib/site";
+import { shareLink } from "@/lib/share";
+import { pageHead, siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/profile/$id")({
   head: () =>
@@ -66,14 +68,12 @@ function FriendProfilePage() {
 
         {!signedIn ? (
           <div className="mt-6 rounded-3xl glass p-6">
-            <h1 className="font-display text-2xl">Sign in to view profiles</h1>
-            <Link
-              to="/auth"
-              search={{ redirect: `/profile/${id}` }}
-              className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
-            >
-              Sign in
-            </Link>
+            <h1 className="font-display text-2xl">A classmate wants to add you</h1>
+            <p className="mt-2 max-w-lg text-sm text-muted-foreground">
+              Friends on Courseflix see each other’s shortlists, so you can end up in the same
+              lecture. Make an account and you’ll come straight back here.
+            </p>
+            <JoinButtons redirect={`/profile/${id}`} />
           </div>
         ) : friendshipsLoading ? (
           <div className="mt-6 space-y-4">
@@ -129,19 +129,12 @@ function ProfileBody({
   const mineSet = new Set(mine);
   const common = isSelf ? [] : codes.filter((code) => mineSet.has(code));
 
-  async function copyInvite() {
-    const url = `${window.location.origin}/profile/${userId}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Add me on Courseflix", url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast.success("Invite link copied — send it to a classmate");
-      }
-    } catch {
-      // Share sheet dismissed.
-    }
-  }
+  const invite = () =>
+    shareLink({
+      title: "Add me on Courseflix",
+      text: "Add me on Courseflix so we can plan courses together",
+      url: siteUrl(`/profile/${userId}`),
+    });
 
   return (
     <>
@@ -205,7 +198,7 @@ function ProfileBody({
             This is how friends see you. Share your link so classmates can add you in one tap.
           </p>
           <button
-            onClick={() => void copyInvite()}
+            onClick={() => void invite()}
             className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
           >
             <Share2 className="h-4 w-4" /> Share invite link

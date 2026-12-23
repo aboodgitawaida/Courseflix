@@ -7,6 +7,9 @@ package-lock.json
 routeTree.gen.ts
 src/lib/course-instructors.ts
 src/lib/term-offerings.ts
+src/lib/term-details.ts
+src/lib/class-times-data.ts
+src/lib/program-requirements-data.ts
 src/lib/utm-catalog.ts
 src/lib/professor-ratings.ts
 src/lib/course-descriptions.ts

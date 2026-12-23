@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COURSES, getFeaturedForMajor } from "./courses";
+import { COURSES } from "./courses";
+import { getFeaturedDeck } from "./feed";
 import { MAJORS } from "./majors";
 import { DESCRIPTIONS } from "./course-descriptions";
 import { FEATURED_DESCRIPTIONS } from "./featured-descriptions";
@@ -11,7 +12,7 @@ describe("course descriptions", () => {
   });
 
   it("bundles the description of every course the home page can feature", () => {
-    const featured = [null, ...MAJORS.map((m) => m.id)].map((id) => getFeaturedForMajor(id).code);
+    const featured = [null, ...MAJORS.map((m) => m.id)].map((id) => getFeaturedDeck(id)[0]!.code);
     for (const code of featured) {
       expect(FEATURED_DESCRIPTIONS[code], code).toBe(DESCRIPTIONS[code]);
     }

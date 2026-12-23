@@ -16,6 +16,12 @@ export type RedditSignal = {
 
 const COUNTS = data.courses as unknown as Record<string, [number, number]>;
 
+/** How many opinions all of this rests on. */
+export const REDDIT_OPINIONS = Object.values(COUNTS).reduce(
+  (n, [easy, hard]) => n + easy + hard,
+  0,
+);
+
 // Catalog codes end in the credit weight and campus (PHY100H5, PSY100Y5); Reddit says PHY100.
 const shortCode = (code: string) => code.replace(/[HY]\d$/, "");
 

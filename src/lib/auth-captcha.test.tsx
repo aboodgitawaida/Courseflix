@@ -54,10 +54,10 @@ vi.mock("@/components/Turnstile", () => ({
 import { AuthPage } from "@/routes/auth";
 
 function fillSignIn() {
-  fireEvent.change(screen.getByPlaceholderText("Email"), {
+  fireEvent.change(screen.getByLabelText("Email"), {
     target: { value: "student@example.com" },
   });
-  fireEvent.change(screen.getByPlaceholderText("Password"), { target: { value: "hunter22" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "hunter22" } });
 }
 
 describe("sign-in bot check", () => {

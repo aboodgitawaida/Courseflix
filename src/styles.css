@@ -195,7 +195,7 @@
   background-color: var(--surface);
 }
 .light .bg-\[\#17120d\] {
-  background-color: rgb(255 255 255 / 0.96);
+  background-color: rgb(255 255 255);
 }
 .light .bg-\[\#09090b\] {
   background-color: var(--background);
@@ -211,6 +211,36 @@
 .light .text-amber-200,
 .light .text-amber-300 {
   color: #9f1239;
+}
+.light .text-emerald-300 {
+  color: #166534;
+}
+/* Course photos stay dark in the light theme, so words on them stay white. */
+.preview-art {
+  color: #fff;
+}
+.light .preview-art .text-white\/90 {
+  color: rgb(255 255 255 / 0.92);
+}
+.light .course-card-art button {
+  color: #fff;
+}
+/* The close button passes over the photo and then the text, so it brings its own background. */
+.preview-dialog > button:last-child {
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  opacity: 1;
+}
+.light .course-title .rarity-title {
+  filter: none;
+}
+.light .rarity-gold .course-title .rarity-title,
+.light .course-title.rarity-gold .rarity-title {
+  background-image: linear-gradient(180deg, #d97706, #92400e);
+}
+.light .rarity-red .course-title .rarity-title,
+.light .course-title.rarity-red .rarity-title {
+  background-image: linear-gradient(180deg, #ef4444, #991b1b);
 }
 .light .text-white\/50 {
   color: rgb(15 23 42 / 0.5);
@@ -374,7 +404,7 @@
   display: none;
 }
 @utility cinematic-overlay {
-  animation: cinematic-dissolve 0.7s ease-in 1.8s forwards;
+  animation: cinematic-dissolve 0.45s ease-in 0.95s forwards;
   will-change: transform, opacity;
 }
 @keyframes fade-in-up {
@@ -438,6 +468,12 @@
 }
 .study-eagle-dragging {
   cursor: grabbing;
+}
+/* Popping out by himself on a phone, he's only passing by: taps go to the page behind him. */
+.study-eagle-pop-in,
+.study-eagle-pop-out,
+:is(.study-eagle-pop-in, .study-eagle-pop-out) * {
+  pointer-events: none;
 }
 /* Desktop: docked next to the eagle, wherever it doesn't cover the tree
    (placed by StudyEagle with eagle-layout.ts). */
@@ -799,7 +835,8 @@
   position: fixed;
   z-index: var(--z-eagle);
   pointer-events: auto;
-  right: 12px;
+  /* Peeks in from the edge, so it hides as little of the page as it can. */
+  right: -10px;
   bottom: calc(88px + env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
@@ -814,7 +851,10 @@
 /* Pages with their own button in that corner, such as the quick rating page. */
 body:has([data-eagle-hide-tuck]) .study-eagle-tuck,
 /* Rating cards need the whole height of a phone, and have their own way back. */
-body:has([data-hide-tabbar]) .mobile-tabbar {
+body:has([data-hide-tabbar]) .mobile-tabbar,
+/* Never over a sheet's own buttons. */
+body:has(.compare-bar) .study-eagle-tuck,
+body:has([role="dialog"][data-state="open"]) .study-eagle-tuck {
   display: none;
 }
 .study-eagle-tuck-face {
@@ -937,7 +977,7 @@ body:has([data-hide-tabbar]) .mobile-tabbar {
   background: rgb(23 18 13 / 0.94);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
   font-size: 11px;
-  white-space: nowrap;
+  text-wrap: balance;
   pointer-events: none;
 }
 @keyframes eagle-confetti {
@@ -1171,16 +1211,13 @@ body:has([data-hide-tabbar]) .mobile-tabbar {
 
 @utility reveal {
   opacity: 0;
-  transform: translate3d(0, 28px, 0);
-  filter: blur(6px);
+  transform: translate3d(0, 16px, 0);
   transition:
-    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.9s ease;
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   &.reveal-in {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -2192,11 +2229,11 @@ body:has([data-hide-tabbar]) .mobile-tabbar {
 @utility intro-letter {
   opacity: 0;
   display: inline-block;
-  animation: intro-letter 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: intro-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @utility intro-streak {
   transform-origin: left;
-  animation: intro-streak 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.9s forwards;
+  animation: intro-streak 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.35s forwards;
   opacity: 0;
 }
 @utility scroll-cue-dot {
@@ -2394,6 +2431,23 @@ body:has([data-hide-tabbar]) .mobile-tabbar {
 }
 
 /* ───────────────────────── Mobile app shell ───────────────────────── */
+/* Solid enough that whatever scrolls behind the bars can't be read through them. */
+.mobile-tabbar,
+.topbar[data-scrolled] {
+  background-color: rgb(17 17 21);
+}
+@media (min-width: 1024px) {
+  .filter-bar {
+    background-color: rgb(17 17 21);
+  }
+  .light .filter-bar {
+    background-color: rgb(255 255 255);
+  }
+}
+.light .mobile-tabbar,
+.light .topbar[data-scrolled] {
+  background-color: rgb(255 255 255);
+}
 .mobile-tabbar {
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
@@ -2404,9 +2458,6 @@ body:has([data-hide-tabbar]) .mobile-tabbar {
   .above-tabbar {
     bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
   }
-}
-.light .mobile-tabbar {
-  background-color: rgb(255 255 255 / 0.85);
 }
 
 /* Top-bar account area while the session is still being restored (see auth-hint.ts).
@@ -2980,4 +3031,231 @@ body:has([data-hide-tabbar]) .mobile-tabbar {
 .rail-cv {
   content-visibility: auto;
   contain-intrinsic-size: auto 360px;
+}
+
+/* Small facts about a course: search results, compare, my list. */
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.07);
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.78);
+}
+.fact > svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.fact-easy {
+  background: rgb(251 191 36 / 0.16);
+  color: #fcd34d;
+}
+.fact-hard {
+  background: rgb(239 68 68 / 0.2);
+  color: #fca5a5;
+}
+.fact-understood {
+  background: rgb(229 9 20 / 0.18);
+  color: #ffb4b8;
+}
+.fact-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.35);
+}
+.fact-dot-open {
+  background: #4ade80;
+  box-shadow: 0 0 8px rgb(74 222 128 / 0.7);
+}
+.light .fact {
+  background: rgb(15 23 42 / 0.07);
+  color: #334155;
+}
+.light .fact-easy {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.light .fact-hard {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.light .fact-understood {
+  background: #fee2e2;
+  color: #9f1239;
+}
+.light .fact-dot {
+  background: #94a3b8;
+}
+.light .fact-dot-open {
+  background: #16a34a;
+  box-shadow: none;
+}
+
+.fact-warn {
+  background: rgb(251 146 60 / 0.18);
+  color: #fdba74;
+}
+.light .rarity-card .fact:not(.fact-yours) {
+  background: rgb(255 255 255 / 0.16);
+  color: #f8fafc;
+}
+.light .fact-warn {
+  background: #ffedd5;
+  color: #9a3412;
+}
+.fact-yours {
+  background: rgb(34 197 94 / 0.16);
+  color: #86efac;
+}
+.light .fact-yours {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Top 10: each card stands on its rank. */
+.top-ten-item {
+  position: relative;
+  display: flex;
+  flex: none;
+  padding-left: 3.4rem;
+}
+.top-ten-item:last-child {
+  padding-left: 6.4rem;
+}
+.top-ten-number {
+  position: absolute;
+  left: 0;
+  bottom: 0.4rem;
+  font-family: var(--font-mega);
+  font-size: 8.5rem;
+  font-weight: 900;
+  line-height: 0.74;
+  letter-spacing: -0.09em;
+  color: rgb(13 13 16);
+  -webkit-text-stroke: 5px rgb(255 255 255 / 0.5);
+  paint-order: stroke fill;
+  user-select: none;
+}
+.light .top-ten-number {
+  color: #fff;
+  -webkit-text-stroke-color: rgb(15 23 42 / 0.4);
+}
+@media (min-width: 768px) {
+  .top-ten-item {
+    padding-left: 5rem;
+  }
+  .top-ten-item:last-child {
+    padding-left: 9.2rem;
+  }
+  .top-ten-number {
+    font-size: 12rem;
+  }
+}
+
+/* Search opens at the top and grows down. On phones it is the whole screen, sized to what the
+   keyboard leaves (--search-height is set from the visual viewport while it is open). */
+.search-dialog {
+  top: 10vh;
+  max-width: 42rem;
+  max-height: min(34rem, 76vh);
+  translate: -50% 0;
+  border-radius: 1.25rem;
+}
+/* iPhones zoom the whole page into any field with smaller text than this. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Hour lines behind a planned week. */
+.week-day {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--hour) - 1px),
+      rgb(255 255 255 / 0.07) calc(var(--hour) - 1px) var(--hour)
+    ),
+    rgb(255 255 255 / 0.025);
+}
+.light .week-day {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--hour) - 1px),
+      rgb(15 23 42 / 0.08) calc(var(--hour) - 1px) var(--hour)
+    ),
+    rgb(15 23 42 / 0.03);
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: repeat(var(--courses), minmax(0, 1fr));
+  gap: 0.35rem 0.9rem;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  padding: 0.7rem 0;
+}
+.compare-label {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.compare-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-top: 0;
+  background: #121216;
+}
+.compare-row .fact {
+  white-space: normal;
+}
+.light .compare-row {
+  border-color: rgb(15 23 42 / 0.1);
+}
+.light .compare-head {
+  background: var(--background);
+}
+@media (min-width: 640px) {
+  .compare-row {
+    grid-template-columns: 8.5rem repeat(var(--courses), minmax(0, 1fr));
+  }
+  .compare-label {
+    grid-column: 1;
+    padding-top: 0.2rem;
+  }
+}
+.preview-dialog {
+  max-height: 88dvh;
+}
+@media (max-width: 639px) {
+  /* A sheet from the bottom, so its buttons are under a thumb. */
+  .preview-dialog {
+    top: auto;
+    bottom: 0;
+    max-height: 92dvh;
+    translate: -50% 0;
+    border-width: 1px 0 0;
+    border-radius: 1.75rem 1.75rem 0 0;
+  }
+  .search-dialog {
+    top: 0;
+    max-width: none;
+    height: var(--search-height, 100dvh);
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
 }

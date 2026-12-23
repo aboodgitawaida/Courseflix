@@ -21,9 +21,6 @@ export const rmpSearchUrl = (name: string) =>
 export const rmpUtmSearchUrl = (name: string) =>
   `https://www.ratemyprofessors.com/search/professors/4928?q=${encodeURIComponent(name)}`;
 
-export const rmpTorontoSearchUrl = (name: string) =>
-  `https://www.ratemyprofessors.com/search/professors/1484?q=${encodeURIComponent(name)}`;
-
 export const syllabusSearchUrl = (code: string) =>
   `https://www.google.com/search?q=${encodeURIComponent(`${code} UTM course outline syllabus filetype:pdf`)}`;
 

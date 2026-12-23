@@ -11851,6 +11851,15 @@ export const PUBLISHED_INSTRUCTORS: Record<string, PublishedInstructor[]> = {
       ]
     }
   ],
+  "PHL324H5": [
+    {
+      "name": "Giuliano Infantino",
+      "term": "Winter 2027",
+      "sections": [
+        "LEC0101"
+      ]
+    }
+  ],
   "PHL327H5": [
     {
       "name": "Byeong-Uk Yi",

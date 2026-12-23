@@ -740,7 +740,8 @@ export function StudyEagle() {
   }
 
   const size = eagleSize();
-  const top = clampTop(perch * window.innerHeight);
+  // Popping out by himself on a phone, he comes from where his button sits, at the bottom.
+  const top = clampTop((popOut ? 1 : perch) * window.innerHeight);
 
   return (
     <>

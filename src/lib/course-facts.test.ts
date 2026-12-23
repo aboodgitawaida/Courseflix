@@ -13,15 +13,17 @@ const person = (rating: number, reviewCount: number): CoursePerson => ({
     score: { rating, reviewCount, retrievedAt: "2026-10-02" },
   },
 });
-const none = { reddit: null, people: [], hours: "", unlocks: 0 };
+const none = { reddit: null, people: [], hours: "", credits: 0.5, unlocks: 0 };
 
 describe("course facts", () => {
-  it("reads the calendar's hours", () => {
+  it("turns the calendar's hours into a week", () => {
     expect(parseHours("38L/24P")).toEqual({
-      total: 62,
-      detail: "hours in total: 38 lecture, 24 practical",
+      value: "5 h",
+      detail: "a week: 3 lecture, 2 practical",
     });
-    expect(parseHours("24S")).toEqual({ total: 24, detail: "seminar hours in total" });
+    expect(parseHours("24S")).toEqual({ value: "2 h", detail: "of seminars a week" });
+    // A full-year course spreads its hours over both terms.
+    expect(parseHours("72L", 1)).toEqual({ value: "3 h", detail: "of lectures a week" });
     expect(parseHours("")).toBeNull();
     // Every course that lists hours can be read.
     expect(COURSES.filter((c) => c.hours && !parseHours(c.hours)).map((c) => c.code)).toEqual([]);
@@ -33,9 +35,10 @@ describe("course facts", () => {
       reddit: getRedditOpinion("CSC108H5"),
       people: [person(2.4, 9), person(4, 35), person(1, 2)],
       hours: "38L/24P",
+      credits: 0.5,
       unlocks: 1,
     });
-    expect(facts.map((f) => f.value)).toEqual(["Split", "2.4–4.0", "62", "1"]);
+    expect(facts.map((f) => f.value)).toEqual(["Mixed", "2.4–4.0", "5 h", "1"]);
     expect(facts[0]!.detail).toBe("76 said easy, 54 said hard");
     expect(facts[1]!.detail).toContain("2 instructors");
     expect(facts[3]!.detail).toBe("course lists it as a prerequisite");
