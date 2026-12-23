@@ -1,6 +1,9 @@
 import { Star, Plus, Check, GitCompare } from "lucide-react";
 import { memo, useRef, useState } from "react";
-import { getArt, getBadges, getProgramMatch, type Course } from "@/lib/courses";
+import { TermFact } from "@/components/CourseGlance";
+import { getArt, type Course } from "@/lib/courses";
+import { creditsLabel, hasNoPrereqs, isOnline, termNote } from "@/lib/glance";
+import { requirementRole } from "@/lib/program-requirements";
 import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 import { OFFLINE_SUBJECT_IMAGE, getCourseImage } from "@/lib/subject-images";
 import { useCourseUI } from "@/hooks/use-course-ui";
@@ -97,10 +100,9 @@ export const CourseCard = memo(function CourseCard({
   const w = size === "lg" ? "w-[300px] md:w-[340px]" : "w-[240px] md:w-[280px]";
   const art = getArt(course.subject);
   const [imageSrc, setImageSrc] = useState(() => getCourseImage(course.subject));
-  const badges = getBadges(course);
   const { openPreview, compare, toggleCompare } = useCourseUI();
   const { major } = useMajor();
-  const match = getProgramMatch(course, major);
+  const role = requirementRole(major, course.code);
   const { saved: inList, toggleSaved, saving } = useSaveCourse(course.code);
   const { data: stats } = useCourseStats(course.code);
   const rarityInfo = useCourseRarity(course.code);
@@ -165,7 +167,7 @@ export const CourseCard = memo(function CourseCard({
       onPointerLeave={onPointerLeave}
       role="button"
       tabIndex={0}
-      aria-label={`${course.code}, ${course.title}${displayRating === null ? (reviewCount ? `, ${reviewCountLabel(reviewCount)}` : ", no student rating yet") : `, rated ${displayRating.toFixed(1)} out of 5`}${rarityInfo.detail ? `, ${rarityInfo.detail}` : ""}`}
+      aria-label={`${course.code}, ${course.title}${displayRating === null ? (reviewCount ? `, ${reviewCountLabel(reviewCount)}` : "") : `, rated ${displayRating.toFixed(1)} out of 5`}${rarityInfo.detail ? `, ${rarityInfo.detail}` : ""}, ${termNote(course.code).label}`}
       onClick={() => openPreview(course.code)}
       onKeyDown={(e) => {
         // Keys pressed on the save/compare buttons inside the card belong to them.
@@ -195,9 +197,11 @@ export const CourseCard = memo(function CourseCard({
         <Motif motif={art.motif} accent={art.accent} />
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
 
-        <div className="absolute top-2 left-2 z-[5] rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
-          {course.area}
-        </div>
+        {course.area !== course.subject && (
+          <div className="absolute top-2 left-2 z-[5] rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+            {course.area}
+          </div>
+        )}
 
         <div className="absolute top-2 right-2 z-[5] flex items-center gap-1.5 transition lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
           <button
@@ -206,7 +210,7 @@ export const CourseCard = memo(function CourseCard({
               toggleCompare(course.code);
             }}
             aria-label={`${inCompare ? "Remove" : "Add"} ${course.code} ${inCompare ? "from" : "to"} comparison`}
-            className={`grid h-10 w-10 place-items-center rounded-full border lg:h-7 lg:w-7 border-white/[0.12] bg-white/[0.08] transition active:scale-[0.95] ${inCompare ? "bg-brand text-primary-foreground" : "hover:bg-white/[0.12]"}`}
+            className={`hidden h-7 w-7 place-items-center rounded-full border border-white/[0.12] bg-white/[0.08] transition active:scale-[0.95] lg:grid ${inCompare ? "bg-brand text-primary-foreground" : "hover:bg-white/[0.12]"}`}
           >
             <GitCompare className="h-3.5 w-3.5" />
           </button>
@@ -232,43 +236,23 @@ export const CourseCard = memo(function CourseCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <span className="flex items-center gap-1 text-xs font-semibold text-brand">
-          <Star className="h-3 w-3 fill-current" />{" "}
-          {displayRating !== null
-            ? displayRating.toFixed(1)
-            : reviewCount
-              ? reviewCountLabel(reviewCount)
-              : "—"}
-        </span>
-        {match !== null && (
-          <span className="rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
-            {match}
+      <div className="flex flex-wrap items-center gap-1.5 p-3">
+        <TermFact code={course.code} />
+        {hasNoPrereqs(course) && <span className="fact">No prereqs</span>}
+        {isOnline(course.code) && <span className="fact">Online</span>}
+        {course.credits !== 0.5 && <span className="fact">{creditsLabel(course.credits)}</span>}
+        {role && (
+          <span className="fact fact-yours">
+            <Check aria-hidden="true" />
+            {role === "core" ? "Your major needs it" : "Counts for your major"}
           </span>
         )}
-        <span className="rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-muted-foreground">
-          {course.credits} cr
-        </span>
-      </div>
-
-      <div className="flex flex-wrap gap-1 px-3 pb-3">
-        {badges.map((b) => (
-          <span
-            key={b.label}
-            className="rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-white/80"
-          >
-            {b.emoji} {b.label}
+        {reviewCount > 0 && (
+          <span className="fact">
+            <Star aria-hidden="true" className="fill-current text-brand" />
+            {displayRating !== null ? displayRating.toFixed(1) : reviewCountLabel(reviewCount)}
           </span>
-        ))}
-        {badges.length === 0 &&
-          course.tags.slice(0, 2).map((t) => (
-            <span
-              key={t}
-              className="rounded-lg border border-white/[0.12] bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-white/70"
-            >
-              {t}
-            </span>
-          ))}
+        )}
       </div>
     </div>
   );

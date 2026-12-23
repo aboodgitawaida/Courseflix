@@ -29,7 +29,8 @@ export function useSaveCourse(code: string) {
           duration: 8000,
           action: {
             label: "Keep it",
-            onClick: () => void navigate({ to: "/auth", search: { redirect: "/list" } }),
+            onClick: () =>
+              void navigate({ to: "/auth", search: { redirect: "/list", mode: "signup" } }),
           },
         });
       }

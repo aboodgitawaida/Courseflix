@@ -1,7 +1,6 @@
 import { TopNav } from "@/components/TopNav";
 import { Hero } from "@/components/Hero";
 import { ProgramPromptCard } from "@/components/ProgramPicker";
-import { openProgramPicker } from "@/lib/program-picker";
 import { CourseRail } from "@/components/CourseRail";
 import { CreatorSection } from "@/components/CreatorSection";
 import { FilterChips } from "@/components/FilterChips";
@@ -15,10 +14,13 @@ import { TierView } from "@/components/TierView";
 import { ArrowRight, ChevronDown, Star } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { BIRD_COURSE_THRESHOLD, useBirdCourses } from "@/lib/ratings";
-import { COURSES, getRailsForMajor, getFeaturedDeckForMajor, type FilterId } from "@/lib/courses";
+import { COURSES, type FilterId } from "@/lib/courses";
+import { getFeaturedDeck, getFeed } from "@/lib/feed";
 import { announce } from "@/lib/a11y";
 import { getMajor } from "@/lib/majors";
 import { useMajor } from "@/hooks/use-major";
+import { useYear, yearLabel } from "@/hooks/use-year";
+import { prefersReducedMotion } from "@/hooks/use-reveal";
 import { Fragment, useEffect, useState, useMemo } from "react";
 
 /** Rows a phone shows before "Show more". Wider screens always show them all. */
@@ -27,6 +29,7 @@ const PHONE_ROWS = 3;
 export function HomePage() {
   const { major, hydrated } = useMajor();
   const currentMajor = getMajor(major);
+  const year = useYear();
   const [filter, setFilter] = useState<FilterId>("all");
   const [allRows, setAllRows] = useState(false);
 
@@ -39,8 +42,8 @@ export function HomePage() {
     return () => clearTimeout(t);
   }, [hydrated, currentMajor]);
 
-  const rails = useMemo(() => getRailsForMajor(major, filter), [major, filter]);
-  const deck = useMemo(() => getFeaturedDeckForMajor(major), [major]);
+  const rails = useMemo(() => getFeed(major, { filter, year }), [major, filter, year]);
+  const deck = useMemo(() => getFeaturedDeck(major, { year }), [major, year]);
   const { data: birdMentions } = useBirdCourses();
   const studentBirds = useMemo(() => {
     const known = new Set(COURSES.map((c) => c.code));
@@ -56,7 +59,6 @@ export function HomePage() {
           codes,
         };
   }, [birdMentions]);
-  const inMajorCount = rails[0]?.codes.length ?? 0;
   const moreRows = allRows ? 0 : rails.length - PHONE_ROWS;
 
   return (
@@ -64,14 +66,29 @@ export function HomePage() {
       <CinematicIntro />
       <Spotlight />
       <TopNav />
-      <Hero deck={deck} major={currentMajor?.name ?? "your program"} />
+      <Hero
+        deck={deck}
+        program={currentMajor?.name ?? null}
+        onSeeLineup={() =>
+          document.getElementById("lineup")?.scrollIntoView({
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+            block: "start",
+          })
+        }
+      />
       <div className="hidden md:block">
         <Marquee />
       </div>
 
-      <div className="px-6 pt-6 md:px-10 md:pt-10">
+      <div
+        id="lineup"
+        tabIndex={-1}
+        className="scroll-mt-20 px-6 pt-6 outline-none md:scroll-mt-24 md:px-10 md:pt-10"
+      >
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted-foreground">
-          Your feed
+          {currentMajor
+            ? `${currentMajor.name}${year ? ` · ${yearLabel(year)}` : ""}`
+            : "Your feed"}
         </p>
         <h2 className="mt-3 font-mega text-4xl font-extrabold leading-[0.95] md:text-6xl">
           Tonight's{" "}
@@ -81,41 +98,11 @@ export function HomePage() {
       <FilterChips value={filter} onChange={setFilter} />
       {FEATURES.bracket && <BracketBanner />}
 
-      {currentMajor && inMajorCount < 3 && (
-        <div className="glass mx-6 mt-6 rounded-3xl border-brand/30 p-5 md:mx-10 md:p-7">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <div className="text-xs font-semibold tracking-widest text-brand uppercase mb-1">
-                {currentMajor.emoji} {currentMajor.name}
-              </div>
-              <h3 className="font-display text-xl md:text-2xl font-bold">
-                We're still seeding the full {currentMajor.name} catalog.
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                A few core courses are in — plus universally-loved breadth picks below so you can
-                still browse.
-              </p>
-            </div>
-            <button
-              onClick={openProgramPicker}
-              className="text-xs font-semibold text-brand hover:text-brand-glow underline underline-offset-4"
-            >
-              Change program
-            </button>
-          </div>
-        </div>
-      )}
-
       <main className="relative mt-6 flex flex-col gap-6 pb-12 md:mt-8 md:gap-16 md:pb-24">
         {(filter === "bird" || filter === "danger") && <TierView key={filter} kind={filter} />}
-        {filter !== "bird" && filter !== "danger" && rails.length === 0 && (
-          <p className="px-6 md:px-10 text-sm text-muted-foreground">
-            No courses match this filter for your program yet — try another chip.
-          </p>
-        )}
         {filter !== "bird" && filter !== "danger" && (
           <>
-            {studentBirds && <CourseRail rail={studentBirds} index={0} gold />}
+            {studentBirds && filter === "all" && <CourseRail rail={studentBirds} index={0} gold />}
             {rails.map((r, index) => (
               <Fragment key={r.title}>
                 <div className={!allRows && index >= PHONE_ROWS ? "max-md:hidden" : undefined}>

@@ -1,4 +1,13 @@
-import { Bookmark, Feather, GitBranch, Library, Search, Star, Users } from "lucide-react";
+import {
+  Bookmark,
+  CalendarDays,
+  Feather,
+  GitBranch,
+  Library,
+  Search,
+  Star,
+  Users,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { COURSES, SUBJECTS } from "@/lib/courses";
 import { useCourseUI } from "@/hooks/use-course-ui";
@@ -59,11 +68,15 @@ const PHONE_FEATURES = [
   {
     icon: Feather,
     title: "Bird radar",
-    text: "Know which electives won't eat your semester.",
+    text: "Thousands of Reddit opinions on what’s easy and what isn’t.",
+  },
+  {
+    icon: CalendarDays,
+    title: "Week planner",
+    text: "Find out if your courses fit together, and which days you get off.",
   },
   { icon: GitBranch, title: "Prereq trees", text: "See what unlocks what." },
   { icon: Star, title: "Student ratings", text: "Rated by students, for students." },
-  { icon: Bookmark, title: "Shortlist", text: "Save it, share it, compare with friends." },
 ];
 
 export function FeatureBento() {
@@ -161,18 +174,18 @@ export function FeatureBento() {
         <Tile className="md:col-span-2 flex min-h-[200px] flex-col justify-between">
           <Eyebrow icon={<span aria-hidden="true">🦅</span>}>Bird radar</Eyebrow>
           <p className="font-mega text-2xl font-bold leading-tight">
-            Light-workload signals, flagged.
+            Electives students call easy.
           </p>
           <p className="text-sm text-muted-foreground">
-            Know which electives won't eat your semester.
+            Thousands of Reddit opinions, read for you.
           </p>
         </Tile>
 
         <Tile className="md:col-span-2 flex min-h-[200px] flex-col justify-between">
-          <Eyebrow icon={<GitBranch className="h-3.5 w-3.5" />}>Prereq trees</Eyebrow>
-          <p className="font-mega text-2xl font-bold leading-tight">See what unlocks what.</p>
+          <Eyebrow icon={<CalendarDays className="h-3.5 w-3.5" />}>Week planner</Eyebrow>
+          <p className="font-mega text-2xl font-bold leading-tight">Do they fit together?</p>
           <p className="text-sm text-muted-foreground">
-            Plan two years ahead without a spreadsheet.
+            Save a few courses and see your week, clash-free, with your days off.
           </p>
         </Tile>
 

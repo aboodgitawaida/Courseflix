@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { announce } from "@/lib/a11y";
 import { getCourse } from "@/lib/courses";
 
@@ -43,7 +44,9 @@ export function CourseUIProvider({ children }: { children: ReactNode }) {
             return prev.filter((c) => c !== code);
           }
           if (prev.length >= 3) {
-            announce("Comparison is limited to three courses.");
+            const full = "You can compare 3 at a time. Take one out first.";
+            toast.info(full, { id: "compare-full" });
+            announce(full);
             return prev;
           }
           announce(

@@ -6,20 +6,23 @@ import {
   Link,
   useSearch,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { resetPassword } from "@/lib/reset-password";
-import { safeAuthRedirect } from "@/lib/auth-redirect";
+import { rememberDestination, safeAuthRedirect, takeDestination } from "@/lib/auth-redirect";
 import { PageBackdrop } from "@/components/PageBackdrop";
 import { pageHead } from "@/lib/site";
 import { Turnstile } from "@/components/Turnstile";
 import { TURNSTILE_SITE_KEY } from "@/lib/turnstile";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
-    typeof s["redirect"] === "string" ? { redirect: s["redirect"] as string } : {},
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; mode?: "signup" } => ({
+    ...(typeof s["redirect"] === "string" ? { redirect: s["redirect"] } : {}),
+    ...(s["mode"] === "signup" ? { mode: "signup" as const } : {}),
+  }),
 
   head: () =>
     pageHead({
@@ -48,13 +51,14 @@ export function AuthPage() {
   const dest = safeAuthRedirect(search.redirect);
   const { signedIn, loading } = useAuth();
   const [oauthProcessing, setOauthProcessing] = useState(false);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
   const [forgotPassword, setForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   // Bot check for email sign-in and sign-up. Each token works once, so the widget
   // is remounted (new key) after every attempt.
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -105,9 +109,12 @@ export function AuthPage() {
     };
   }, [search.redirect]);
 
+  const leaving = useRef(false);
   useEffect(() => {
-    if (!loading && !oauthProcessing && signedIn) navigate({ to: dest, replace: true });
-  }, [loading, oauthProcessing, signedIn, dest, navigate]);
+    if (loading || oauthProcessing || !signedIn || leaving.current) return;
+    leaving.current = true;
+    void navigate({ to: takeDestination(search.redirect), replace: true });
+  }, [loading, oauthProcessing, signedIn, search.redirect, navigate]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -129,7 +136,10 @@ export function AuthPage() {
           },
         });
         if (error) throw error;
-        if (!data.session) toast.success("Check your email to confirm your account.");
+        if (!data.session) {
+          rememberDestination(dest);
+          setConfirming(true);
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -238,133 +248,168 @@ export function AuthPage() {
           Courseflix
         </Link>
         <div className="glass relative z-10 w-full max-w-md rounded-[2rem] px-4 py-7 sm:p-7 md:p-10">
-          <h1 className="font-mega text-3xl font-extrabold tracking-[-0.04em] text-white md:text-4xl">
-            {mode === "signin" ? "Welcome back" : "Make an account"}
-          </h1>
-          <p className="text-sm text-neutral-500 mt-1">
-            Save courses to your shortlist and rate the ones you've actually taken.
-          </p>
-          <button
-            type="button"
-            onClick={google}
-            disabled={busy || oauthProcessing}
-            className="mt-7 w-full h-12 rounded-2xl bg-white text-black font-semibold text-sm hover:opacity-90 transition active:scale-[0.98] disabled:opacity-60"
-          >
-            {busy ? "Redirecting…" : "Continue with Google"}
-          </button>
-          <p className="mt-3 text-center text-[11px] leading-5 text-neutral-500">
-            By continuing you agree to the{" "}
-            <Link to="/terms" className="underline hover:text-brand">
-              Terms
-            </Link>{" "}
-            and{" "}
-            <Link to="/privacy" className="underline hover:text-brand">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-          <div className="flex items-center gap-3 my-5 text-xs text-neutral-500">
-            <div className="h-px flex-1 bg-white/[0.08]" /> or{" "}
-            <div className="h-px flex-1 bg-white/[0.08]" />
-          </div>
-          {forgotPassword ? (
-            sent ? (
-              <p className="text-sm text-brand">
-                We sent a password reset link to {email}. Check your email.
+          {confirming ? (
+            <div role="status">
+              <MailCheck aria-hidden="true" className="h-9 w-9 text-brand" />
+              <h1 className="mt-4 font-mega text-3xl font-extrabold tracking-[-0.04em]">
+                Check your email
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-foreground/80">
+                We sent a link to <strong className="font-semibold">{email}</strong>. Tap it and
+                you’re in. If it isn’t there in a minute, look in junk.
               </p>
-            ) : (
-              <form onSubmit={handleForgotPassword} className="space-y-3">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  className="w-full h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
-                />
-                <button
-                  disabled={busy}
-                  className="w-full h-11 shine rounded-2xl bg-brand text-primary-foreground font-semibold text-sm shadow-lg shadow-brand/30 hover:bg-brand-glow transition active:scale-[0.98] disabled:opacity-60"
-                >
-                  {busy ? "Sending…" : "Send reset link"}
-                </button>
-              </form>
-            )
-          ) : (
-            <form onSubmit={onSubmit} className="space-y-3">
-              {mode === "signup" && (
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Display name"
-                  maxLength={40}
-                  className="w-full h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
-                />
-              )}
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
-                className="w-full h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
-              />
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="w-full h-11 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
-              />
-              {needsCaptcha && <Turnstile key={captchaKey} onToken={setCaptchaToken} />}
               <button
-                disabled={busy || (needsCaptcha && !captchaToken)}
-                className="w-full h-11 shine rounded-2xl bg-brand text-primary-foreground font-semibold text-sm shadow-lg shadow-brand/30 hover:bg-brand-glow transition active:scale-[0.98] disabled:opacity-60"
+                type="button"
+                onClick={() => setConfirming(false)}
+                className="mt-6 inline-flex min-h-11 items-center rounded-full border border-white/15 bg-white/5 px-5 text-sm font-semibold transition hover:border-brand/50"
               >
-                {busy ? "…" : mode === "signin" ? "Sign in" : "Create account"}
+                Use a different email
               </button>
-            </form>
-          )}
-          {forgotPassword ? (
-            <button
-              onClick={() => {
-                setForgotPassword(false);
-                setSent(false);
-              }}
-              className="mt-4 w-full text-xs text-neutral-500 hover:text-brand transition"
-            >
-              Back to sign in
-            </button>
+            </div>
           ) : (
             <>
-              {mode === "signin" && (
+              <h1 className="font-mega text-3xl font-extrabold tracking-[-0.04em] text-white md:text-4xl">
+                {mode === "signin" ? "Welcome back" : "Make an account"}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {mode === "signin"
+                  ? "Your shortlist, friends and reviews are waiting."
+                  : "Free. Keeps your shortlist on every device and lets you add friends."}
+              </p>
+              <button
+                type="button"
+                onClick={google}
+                disabled={busy || oauthProcessing}
+                className="mt-7 w-full h-12 rounded-2xl bg-white text-black font-semibold text-sm hover:opacity-90 transition active:scale-[0.98] disabled:opacity-60"
+              >
+                {busy ? "Redirecting…" : "Continue with Google"}
+              </button>
+              <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">
+                By continuing you agree to the{" "}
+                <Link to="/terms" className="underline hover:text-brand">
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link to="/privacy" className="underline hover:text-brand">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+              <div className="flex items-center gap-3 my-5 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-white/[0.08]" /> or{" "}
+                <div className="h-px flex-1 bg-white/[0.08]" />
+              </div>
+              {forgotPassword ? (
+                sent ? (
+                  <p className="text-sm text-brand">
+                    We sent a password reset link to {email}. Check your email.
+                  </p>
+                ) : (
+                  <form onSubmit={handleForgotPassword} className="space-y-3">
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      aria-label="Email"
+                      autoComplete="email"
+                      className="w-full h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
+                    />
+                    <button
+                      disabled={busy}
+                      className="w-full h-12 shine rounded-2xl bg-brand text-primary-foreground font-semibold text-sm shadow-lg shadow-brand/30 hover:bg-brand-glow transition active:scale-[0.98] disabled:opacity-60"
+                    >
+                      {busy ? "Sending…" : "Send reset link"}
+                    </button>
+                  </form>
+                )
+              ) : (
+                <form onSubmit={onSubmit} className="space-y-3">
+                  {mode === "signup" && (
+                    <input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Name friends will see"
+                      aria-label="Display name"
+                      autoComplete="nickname"
+                      maxLength={40}
+                      className="w-full h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
+                    />
+                  )}
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email"
+                    aria-label="Email"
+                    autoComplete="email"
+                    className="w-full h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === "signup" ? "Password, 6 characters or more" : "Password"}
+                    aria-label="Password"
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    className="w-full h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 text-sm outline-none transition focus:border-brand/60 focus:ring-4 focus:ring-brand/15"
+                  />
+                  {needsCaptcha && <Turnstile key={captchaKey} onToken={setCaptchaToken} />}
+                  <button
+                    disabled={busy || (needsCaptcha && !captchaToken)}
+                    className="w-full h-12 shine rounded-2xl bg-brand text-primary-foreground font-semibold text-sm shadow-lg shadow-brand/30 hover:bg-brand-glow transition active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {busy ? "One moment…" : mode === "signin" ? "Sign in" : "Create account"}
+                  </button>
+                </form>
+              )}
+              {forgotPassword ? (
                 <button
                   onClick={() => {
-                    setForgotPassword(true);
+                    setForgotPassword(false);
                     setSent(false);
                   }}
-                  className="mt-4 w-full text-xs text-neutral-500 hover:text-brand transition"
+                  className="mt-3 min-h-10 w-full text-sm text-muted-foreground hover:text-brand transition"
                 >
-                  Forgot your password?
+                  Back to sign in
                 </button>
+              ) : (
+                <>
+                  {mode === "signin" && (
+                    <button
+                      onClick={() => {
+                        setForgotPassword(true);
+                        setSent(false);
+                      }}
+                      className="mt-3 min-h-10 w-full text-sm text-muted-foreground hover:text-brand transition"
+                    >
+                      Forgot your password?
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setMode(mode === "signin" ? "signup" : "signin");
+                      setSent(false);
+                    }}
+                    className="min-h-10 w-full text-sm text-muted-foreground hover:text-brand transition"
+                  >
+                    {mode === "signin"
+                      ? "New here? Create an account"
+                      : "Already have an account? Sign in"}
+                  </button>
+                </>
               )}
-              <button
-                onClick={() => {
-                  setMode(mode === "signin" ? "signup" : "signin");
-                  setSent(false);
-                }}
-                className="mt-2 w-full text-xs text-neutral-500 hover:text-brand transition"
-              >
-                {mode === "signin"
-                  ? "New here? Create an account"
-                  : "Already have an account? Sign in"}
-              </button>
             </>
           )}
         </div>
-        <Link to="/" className="mt-6 text-xs text-neutral-500 hover:text-foreground relative z-10">
+        <Link
+          to="/"
+          className="mt-6 text-xs text-muted-foreground hover:text-foreground relative z-10"
+        >
           Keep browsing without an account →
         </Link>
       </div>

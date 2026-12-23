@@ -1,109 +1,209 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { GitCompare, X } from "lucide-react";
-import { getCourse, isBird, type Course } from "@/lib/courses";
+import { RedditFact, TermFact } from "@/components/CourseGlance";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCourseUI } from "@/hooks/use-course-ui";
+import { parseHours } from "@/lib/course-facts";
+import { countUnlocks, getCourse, type Course } from "@/lib/courses";
+import { creditsLabel, entryNote, hasNoPrereqs, isOnline } from "@/lib/glance";
+import { useProfessorNames } from "@/lib/professor-names";
+import { useCourseStats } from "@/lib/ratings";
+import { getRedditOpinion } from "@/lib/reddit-signals";
+import { hasEnoughReviews, reviewCountLabel } from "@/lib/review-threshold";
 
-const ROWS: Array<{ label: string; render: (c: Course) => string }> = [
-  { label: "Course", render: (c) => c.title },
-  { label: "Distribution", render: (c) => c.area },
+const MOST = 3;
+
+function RedditCell({ course }: { course: Course }) {
+  const opinion = getRedditOpinion(course.code);
+  if (!opinion) return <>Not enough posts yet</>;
+  return (
+    <>
+      <RedditFact code={course.code} />
+      <span className="mt-1 block text-xs text-muted-foreground">{opinion.votes} opinions</span>
+    </>
+  );
+}
+
+function ReviewsCell({ course }: { course: Course }) {
+  const { data: stats } = useCourseStats(course.code);
+  const count = stats?.rating_count ?? 0;
+  if (hasEnoughReviews(stats)) return <>{stats.avg_rating.toFixed(1)}/5</>;
+  return <>{count > 0 ? reviewCountLabel(count) : "None yet"}</>;
+}
+
+function HoursCell({ course }: { course: Course }) {
+  const time = parseHours(course.hours, course.credits);
+  return <>{time ? `${time.value} ${time.detail}` : "Not listed"}</>;
+}
+
+function TeachersCell({ course }: { course: Course }) {
+  const names = useProfessorNames(true);
+  const list = names?.get(course.code);
+  if (!names) return <>…</>;
+  if (!list?.length) return <>Not named yet</>;
+  return (
+    <>
+      {list.slice(0, 3).join(", ")}
+      {list.length > 3 && ` +${list.length - 3} more`}
+    </>
+  );
+}
+
+const ROWS: Array<{ label: string; Cell: (props: { course: Course }) => React.ReactNode }> = [
+  { label: "Reddit says", Cell: RedditCell },
   {
-    label: "Workload signal",
-    render: (c) => (isBird(c) ? "Light estimate" : "No verified estimate"),
+    label: "When",
+    Cell: ({ course }) => (
+      <>
+        <TermFact code={course.code} />
+        {isOnline(course.code) && <span className="mt-1 block text-xs">Online</span>}
+      </>
+    ),
   },
-  { label: "Assessment data", render: () => "Not verified" },
-  { label: "Contact hours", render: (c) => c.hours || "Not listed" },
-  { label: "Student data", render: () => "Open course page to see reviews" },
+  {
+    label: "Take first",
+    Cell: ({ course }) => <>{hasNoPrereqs(course) ? "Nothing" : course.prereqRaw}</>,
+  },
+  { label: "Who can enrol", Cell: ({ course }) => <>{entryNote(course.code) ?? "Anyone"}</> },
+  { label: "Class time", Cell: HoursCell },
+  { label: "Professors", Cell: TeachersCell },
+  {
+    label: "Counts as",
+    Cell: ({ course }) => (
+      <>
+        {course.area}
+        {course.credits > 0 && `, ${creditsLabel(course.credits)}`}
+      </>
+    ),
+  },
+  {
+    label: "Opens up",
+    Cell: ({ course }) => {
+      const n = countUnlocks(course.code);
+      return <>{n === 0 ? "No other courses" : `${n} course${n === 1 ? "" : "s"}`}</>;
+    },
+  },
+  { label: "Student reviews", Cell: ReviewsCell },
 ];
 
+/** A bar that collects courses, and the side by side it opens. */
 export function CompareDrawer() {
-  const { compare, toggleCompare, clearCompare, openPreview } = useCourseUI();
-  const courses = compare.map((c) => getCourse(c)).filter(Boolean) as Course[];
+  const { compare, toggleCompare, clearCompare } = useCourseUI();
+  const [open, setOpen] = useState(false);
+  const courses = compare.map(getCourse).filter((c): c is Course => c !== undefined);
   if (courses.length === 0) return null;
-
-  // One course picked: a slim bar confirming it, so the first tap visibly did something.
-  if (courses.length === 1) {
-    const [only] = courses;
-    return (
-      <div
-        role="status"
-        className="above-tabbar glass fixed bottom-3 left-1/2 z-[var(--z-nav)] flex w-[min(calc(100%-1.5rem),32rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-[#121216]/90 py-2 pl-2 pr-3 animate-fade-in-up"
-      >
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand py-1.5 pl-3 pr-1.5 text-xs font-bold text-primary-foreground">
-          <GitCompare className="h-3.5 w-3.5" />
-          {only!.code}
-          <button
-            onClick={() => toggleCompare(only!.code)}
-            aria-label={`Remove ${only!.code} from comparison`}
-            className="grid h-5 w-5 place-items-center rounded-full bg-black/20 hover:bg-black/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-          Pick 1 or 2 more courses to compare
-        </span>
-      </div>
-    );
-  }
+  const ready = courses.length > 1;
 
   return (
-    <div className="above-tabbar glass fixed inset-x-3 bottom-3 z-[var(--z-nav)] rounded-3xl bg-[#121216]/90 md:inset-x-6">
-      <div className="mx-auto max-w-5xl px-4 py-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-mega text-lg font-bold tracking-tight">
-            Compare {courses.length} courses
-          </h2>
-          <button
-            onClick={clearCompare}
-            className="rounded-full border border-white/15 px-3 py-1 text-xs font-semibold hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
-          >
-            Clear
-          </button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead>
-              <tr>
-                <th className="w-32 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Metric
-                </th>
-                {courses.map((c) => (
-                  <th key={c.code} className="pb-2">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => openPreview(c.code)}
-                        className="rounded-sm font-display text-base hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
-                      >
-                        {c.code}
-                      </button>
-                      <button
-                        onClick={() => toggleCompare(c.code)}
-                        aria-label={`Remove ${c.code} from comparison`}
-                        className="grid h-5 w-5 place-items-center rounded-full border border-white/15 hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/70"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map((r) => (
-                <tr key={r.label} className="border-t border-white/5">
-                  <td className="py-2 pr-3 text-xs uppercase tracking-wider text-muted-foreground">
-                    {r.label}
-                  </td>
-                  {courses.map((c) => (
-                    <td key={c.code} className="py-2 pr-3 align-top text-muted-foreground">
-                      {r.render(c)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <>
+      <div
+        role="region"
+        aria-label="Compare courses"
+        className="compare-bar above-tabbar fixed bottom-3 left-1/2 z-[var(--z-nav)] flex w-[min(calc(100%-1.5rem),40rem)] -translate-x-1/2 items-center gap-2 rounded-3xl border border-white/15 bg-[#17171c] p-2 shadow-2xl shadow-black/60 animate-fade-in-up"
+      >
+        <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+          {courses.map((c) => (
+            <li
+              key={c.code}
+              className="inline-flex items-center rounded-full bg-white/10 pl-3 text-xs font-bold"
+            >
+              {c.code}
+              <button
+                type="button"
+                onClick={() => toggleCompare(c.code)}
+                aria-label={`Remove ${c.code} from comparison`}
+                className="grid h-9 w-8 place-items-center rounded-full text-white/60 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+          {!ready && (
+            <li className="flex items-center px-1 text-xs text-muted-foreground">
+              Add another to compare
+            </li>
+          )}
+        </ul>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          disabled={!ready}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow disabled:bg-white/10 disabled:text-white/40"
+        >
+          <GitCompare aria-hidden="true" className="h-4 w-4" />
+          Compare
+        </button>
       </div>
-    </div>
+
+      <Dialog open={open && ready} onOpenChange={setOpen}>
+        <DialogContent className="preview-dialog flex max-w-4xl flex-col gap-0 overflow-hidden border-white/10 bg-[#121216] p-0 sm:rounded-[2rem]">
+          <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pr-14 pt-5 sm:px-7 sm:pr-16">
+            <DialogTitle className="font-mega text-xl font-extrabold tracking-tight">
+              Side by side
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {courses.map((c) => c.code).join(", ")} compared.
+            </DialogDescription>
+            <button
+              type="button"
+              onClick={clearCompare}
+              className="rounded-full border border-white/15 px-3.5 py-2 text-xs font-semibold transition hover:border-brand/50"
+            >
+              Clear all
+            </button>
+          </div>
+          {/* On a phone each label sits above its values, so nothing scrolls sideways. */}
+          <div
+            role="table"
+            aria-label="Course comparison"
+            className="compare-table min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-7"
+            style={{ "--courses": courses.length } as React.CSSProperties}
+          >
+            <div role="row" className="compare-row compare-head">
+              <span role="columnheader" className="compare-label max-sm:sr-only">
+                Course
+              </span>
+              {courses.map((c) => (
+                <div key={c.code} role="columnheader" className="min-w-0">
+                  <Link
+                    to="/course/$code"
+                    params={{ code: c.code }}
+                    onClick={() => setOpen(false)}
+                    className="font-mega text-sm font-extrabold tracking-tight underline decoration-brand/60 decoration-2 underline-offset-4 transition hover:decoration-brand sm:text-lg"
+                  >
+                    {c.code}
+                  </Link>
+                  <span className="mt-1 block text-xs font-normal leading-snug text-muted-foreground">
+                    {c.title}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {ROWS.map(({ label, Cell }) => (
+              <div key={label} role="row" className="compare-row">
+                <span role="rowheader" className="compare-label">
+                  {label}
+                </span>
+                {courses.map((c) => (
+                  <div
+                    key={c.code}
+                    role="cell"
+                    className="min-w-0 text-[13px] leading-snug text-foreground/85 [overflow-wrap:anywhere] sm:text-sm"
+                  >
+                    <Cell course={c} />
+                  </div>
+                ))}
+              </div>
+            ))}
+            {courses.length < MOST && (
+              <p className="pt-4 text-xs text-muted-foreground">
+                You can compare up to {MOST} at a time.
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

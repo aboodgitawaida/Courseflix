@@ -19,35 +19,48 @@ const HOUR_KINDS: Record<string, string> = {
   S: "seminar",
 };
 
-/** "38L/24P" (the calendar's shorthand for the whole course) as a total and its parts. */
-export function parseHours(hours: string): { total: number; detail: string } | null {
+/** Weeks of classes in one term. */
+const WEEKS = 12;
+const half = (n: number) => Math.round(n * 2) / 2;
+
+/**
+ * "36L/12T" is the calendar's shorthand for the whole course. Students plan by the week, so this
+ * gives "4 h" a week and what it's made of.
+ */
+export function parseHours(hours: string, credits = 0.5): { value: string; detail: string } | null {
   const parts = [...hours.matchAll(/(\d+)([LTPS])/g)].map(([, n, kind]) => ({
     n: Number(n),
     kind: HOUR_KINDS[kind!]!,
   }));
   const total = parts.reduce((sum, p) => sum + p.n, 0);
   if (total === 0) return null;
+  const weeks = credits >= 1 ? 2 * WEEKS : WEEKS;
+  const perWeek = parts.map((p) => ({ ...p, n: half(p.n / weeks) })).filter((p) => p.n > 0);
+  if (half(total / weeks) < 1)
+    return { value: `${total} h`, detail: `of ${parts.map((p) => p.kind).join(" and ")} in total` };
   return {
-    total,
+    value: `${half(total / weeks)} h`,
     detail:
-      parts.length === 1
-        ? `${parts[0]!.kind} hours in total`
-        : `hours in total: ${parts.map((p) => `${p.n} ${p.kind}`).join(", ")}`,
+      perWeek.length > 1
+        ? `a week: ${perWeek.map((p) => `${p.n} ${p.kind}`).join(", ")}`
+        : `of ${perWeek[0]!.kind}s a week`,
   };
 }
 
-const VERDICT = { easy: "Easy", hard: "Hard", split: "Split" } as const;
+const VERDICT = { easy: "Easy", hard: "Hard", split: "Mixed" } as const;
 
 /** Only facts we really have, most useful first. A course can have none. */
 export function getCourseFacts({
   reddit,
   people,
   hours,
+  credits,
   unlocks,
 }: {
   reddit: RedditOpinion | null;
   people: CoursePerson[];
   hours: string;
+  credits: number;
   unlocks: number;
 }): CourseFact[] {
   const facts: CourseFact[] = [];
@@ -77,12 +90,12 @@ export function getCourseFacts({
     });
   }
 
-  const time = parseHours(hours);
+  const time = parseHours(hours, credits);
   if (time) {
     facts.push({
       key: "hours",
       label: "Class time",
-      value: String(time.total),
+      value: time.value,
       detail: time.detail,
     });
   }

@@ -1,5 +1,6 @@
 import { CATALOG } from "./utm-catalog";
-import { MAJORS, type Major } from "./majors";
+import { hasNoPrereqs, isOnline } from "./glance";
+import { MAJORS } from "./majors";
 import { getRedditSignal } from "./reddit-signals";
 import { OFFERED, RUNS_FULL_YEAR, TERMS } from "./term-offerings";
 
@@ -125,22 +126,6 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-const BIRD_BLOCKLIST = new Set([
-  "CSC263H5",
-  "CSC236H5",
-  "CSC207H5",
-  "CSC148H5",
-  "MAT102H5",
-  "MAT134H5",
-  "MAT135H5",
-  "MAT137Y5",
-  "STA256H5",
-  "STA260H5",
-  "PHY136H5",
-  "CHM110H5",
-  "ECO200Y5",
-]);
-
 const coreByPrefix = new Map<string, string[]>();
 const supportByPrefix = new Map<string, string[]>();
 for (const m of MAJORS) {
@@ -152,7 +137,8 @@ function buildCourse(row: (typeof CATALOG)[number]): Course {
   const [code, title, dist, prereqRaw, hours, flags] = row;
   const subject = code.replace(/[0-9].*$/, "");
   const level = Number(code.replace(/^[A-Z]+/, "").slice(0, 1)) * 100;
-  const credits = code.includes("Y5") ? 1 : 0.5;
+  // 0xx courses (LAUNCH, writing basics) help you along but don't count for credit.
+  const credits = level === 0 ? 0 : code.includes("Y5") ? 1 : 0.5;
   const prereqs = [...new Set(prereqRaw.match(/[A-Z]{2,4}\d{3}[HY]\d/g) ?? [])];
   const areas = [...dist].map((d) => DIST_NAME[d]).filter(Boolean);
   const area = areas.length ? areas.join(" / ") : subject;
@@ -303,40 +289,7 @@ for (const c of COURSES) {
 
 const courseNumber = (c: Course) => Number(c.code.slice(c.subject.length, c.subject.length + 3));
 
-export type Rail = { title: string; blurb?: string; codes: string[] };
-
-const uniq = (a: string[]) => [...new Set(a)];
-
-function coursesFor(major: Major | undefined, kind: "core" | "support") {
-  if (!major) return [];
-  const prefixes = kind === "core" ? major.core : major.support;
-  return COURSES.filter((c) => prefixes.includes(c.subject));
-}
-
-// How many courses list each course as a prerequisite: a proxy for how many
-// doors a course opens, used to rank the no-program feed.
-const unlockCount = new Map<string, number>();
-for (const c of COURSES)
-  for (const p of c.prereqs) unlockCount.set(p, (unlockCount.get(p) ?? 0) + 1);
-const unlocks = (c: Course) => unlockCount.get(c.code) ?? 0;
-const byUnlocks = (list: Course[]) =>
-  [...list].sort((a, b) => unlocks(b) - unlocks(a) || a.code.localeCompare(b.code));
-
-/** Interleaves subjects (round-robin, keeping each subject's order) for a varied row. */
-function diverse(list: Course[]): Course[] {
-  const bySubject = new Map<string, Course[]>();
-  for (const c of list) bySubject.set(c.subject, [...(bySubject.get(c.subject) ?? []), c]);
-  const queues = [...bySubject.values()];
-  const out: Course[] = [];
-  for (let i = 0; out.length < list.length; i++) {
-    for (const q of queues) if (q[i]) out.push(q[i]!);
-  }
-  return out;
-}
-
-// Big, well-known UTM first-year courses across faculties. They lead the feed for
-// visitors who haven't picked a program, so the first thing anyone sees is
-// recognisable rather than alphabetical (which put Anthropology first).
+// Big, well-known first-year courses across faculties: the ones a student has most likely taken.
 export const STARTER_CODES = [
   "PSY100Y5",
   "CSC108H5",
@@ -363,76 +316,22 @@ export const STARTER_CODES = [
   "ENV100Y5",
   "WRI173H5",
 ];
-const STARTERS = STARTER_CODES.map((code) => byCode.get(code)).filter((c): c is Course => !!c);
 
-const DEFAULT_FEATURED = STARTERS[0] ?? COURSES[0]!;
-
-/**
- * The hero deck: the program's core courses (alphabetical, subjects interleaved so a
- * multi-subject program doesn't show five of one), or the starter courses without one.
- * Programs with only a handful of core courses are topped up from their support
- * subjects, then the starters, so the deck still has cards to swipe through.
- */
-export function getFeaturedDeckForMajor(majorId: string | null, n = 5): Course[] {
-  const major = MAJORS.find((m) => m.id === majorId);
-  const ranked = (kind: "core" | "support") =>
-    diverse([...coursesFor(major, kind)].sort((a, b) => a.code.localeCompare(b.code)));
-  const deck = new Map<string, Course>();
-  for (const c of [...ranked("core"), ...ranked("support"), ...STARTERS]) {
-    if (deck.size >= n) break;
-    deck.set(c.code, c);
-  }
-  return deck.size ? [...deck.values()] : [DEFAULT_FEATURED];
-}
-
-export function getFeaturedForMajor(majorId: string | null): Course {
-  return getFeaturedDeckForMajor(majorId, 1)[0]!;
-}
-
-export function getProgramMatch(
-  course: Course,
-  majorId: string | null,
-): "Core program subject" | "Program support subject" | "Outside selected program" | null {
-  const major = MAJORS.find((m) => m.id === majorId);
-  if (!major) return null;
-  if (major.core.includes(course.subject)) return "Core program subject";
-  if (major.support.includes(course.subject)) return "Program support subject";
-  return "Outside selected program";
-}
-
-export type Badge = { label: string; emoji: string; tone: "bird" | "essay" | "exam" | "project" };
-
-export function isBird(c: Course) {
-  if (BIRD_BLOCKLIST.has(c.code)) return false;
-  if (c.tags.includes("Math-Heavy") || c.tags.includes("Heavy") || c.tags.includes("Exam-Heavy"))
-    return false;
-  if (c.level > 200) return false;
-  // Contact hours are only a guess; never call a course light when students say it is hard.
-  if (getRedditSignal(c.code)?.kind === "hard") return false;
-  return c.tags.includes("Easy") || c.workload <= 2.6;
-}
-
-export function getBadges(c: Course): Badge[] {
-  const out: Badge[] = [];
-  if (isBird(c)) out.push({ label: "Light workload signal", emoji: "🦅", tone: "bird" });
-  if (c.tags.includes("Essay-Heavy"))
-    out.push({ label: "Essay signal", emoji: "📝", tone: "essay" });
-  if (c.tags.includes("Project") || c.tags.includes("Lab-Heavy"))
-    out.push({ label: "Project/lab signal", emoji: "💻", tone: "project" });
-  return out.slice(0, 2);
-}
-
-export function isCourseworkHeavy(c: Course) {
-  return (
-    c.tags.includes("Project") ||
-    c.tags.includes("Lab-Heavy") ||
-    c.tags.includes("Seminar") ||
-    c.tags.includes("Discussion")
-  );
-}
+// How many courses list each course as a prerequisite: a proxy for how many doors it opens.
+const unlocks = (c: Course) => countUnlocks(c.code);
 
 export type FilterId =
-  "all" | "term" | "bird" | "danger" | "science" | "social" | "humanities" | "l100" | "l200";
+  | "all"
+  | "term"
+  | "bird"
+  | "danger"
+  | "open"
+  | "online"
+  | "science"
+  | "social"
+  | "humanities"
+  | "l100"
+  | "l200";
 
 // `special` chips get their own gold or red look in FilterChips.
 export const FILTERS: Array<{ id: FilterId; label: string; special?: "gold" | "red" }> = [
@@ -440,6 +339,8 @@ export const FILTERS: Array<{ id: FilterId; label: string; special?: "gold" | "r
   { id: "term", label: `📅 ${TERMS[0]}` },
   { id: "bird", label: "Bird courses", special: "gold" },
   { id: "danger", label: "Danger zone", special: "red" },
+  { id: "open", label: "No prereqs" },
+  { id: "online", label: "💻 Online" },
   { id: "science", label: "🧪 Science" },
   { id: "social", label: "⚖️ Social Science" },
   { id: "humanities", label: "🎨 Humanities" },
@@ -455,6 +356,10 @@ export function matchesFilter(c: Course, f: FilterId) {
       return getRedditSignal(c.code)?.kind === "easy";
     case "danger":
       return getRedditSignal(c.code)?.kind === "hard";
+    case "open":
+      return hasNoPrereqs(c);
+    case "online":
+      return isOnline(c.code);
     case "science":
       return c.area.includes("Science") && !c.area.includes("Social");
     case "social":
@@ -468,108 +373,6 @@ export function matchesFilter(c: Course, f: FilterId) {
     default:
       return true;
   }
-}
-
-export function searchCourses(
-  query: string,
-  limit = 30,
-  descriptions?: Record<string, string>,
-): Course[] {
-  const s = query.trim().toLowerCase();
-  if (!s) return [];
-  const scored: Array<{ c: Course; score: number }> = [];
-  for (const c of COURSES) {
-    const code = c.code.toLowerCase();
-    const title = c.title.toLowerCase();
-    let score = 0;
-    if (code === s) score = 100;
-    else if (code.startsWith(s)) score = 80;
-    else if (code.includes(s)) score = 60;
-    else if (title.startsWith(s)) score = 50;
-    else if (title.includes(s)) score = 40;
-    else if (c.area.toLowerCase().includes(s)) score = 20;
-    else if (c.tags.some((t) => t.toLowerCase().includes(s))) score = 18;
-    else if (descriptions?.[c.code]?.toLowerCase().includes(s)) score = 15;
-    if (score) scored.push({ c, score });
-  }
-  return scored
-    .sort((a, b) => b.score - a.score || a.c.code.localeCompare(b.c.code))
-    .slice(0, limit)
-    .map((x) => x.c);
-}
-
-export function getRailsForMajor(majorId: string | null, filter: FilterId = "all"): Rail[] {
-  const major = MAJORS.find((m) => m.id === majorId);
-  const keep = (l: Course[]) => l.filter((c) => matchesFilter(c, filter));
-  const core = keep(coursesFor(major, "core"));
-  const support = keep(coursesFor(major, "support"));
-  const codes = (list: Course[], n = 14) => uniq(list.slice(0, n).map((c) => c.code));
-  const byCode = (l: Course[]) => [...l].sort((a, b) => a.code.localeCompare(b.code));
-
-  const scope = core.concat(support);
-  const programScoped = scope.length >= 10;
-  const pool = programScoped ? scope : keep(COURSES);
-  // Without a program, alphabetical order put Anthropology first in every row.
-  // Rank by how many courses each one unlocks and mix subjects instead.
-  const order = (l: Course[]) => (programScoped ? byCode(l) : diverse(byUnlocks(l)));
-
-  const first = major
-    ? core.filter((c) => c.level <= 200).sort((a, b) => a.code.localeCompare(b.code))
-    : diverse(byUnlocks(pool.filter((c) => c.level <= 100 && !STARTERS.includes(c))));
-  const upper = byCode(core.filter((c) => c.level >= 300));
-  const seminars = byCode(core.filter((c) => c.level >= 400));
-
-  const trending = programScoped
-    ? byCode(pool.filter((c) => c.level <= 300)).slice(0, 40)
-    : keep(STARTERS);
-  const birds = order(pool.filter(isBird));
-  const coursework = order(pool.filter(isCourseworkHeavy));
-  const gateways = programScoped
-    ? byUnlocks(pool.filter((c) => unlocks(c) > 0))
-    : diverse(byUnlocks(pool.filter((c) => unlocks(c) > 0)));
-
-  const rails: Rail[] = [
-    {
-      title: programScoped ? "📚 Your program at a glance" : "🔥 UTM's big first-years",
-      blurb: programScoped
-        ? "First-, second- and third-year courses across your program's subjects"
-        : "The courses almost everyone at UTM takes or considers",
-      codes: codes(trending),
-    },
-    {
-      title: "🎯 Start here",
-      blurb: major
-        ? `First- and second-year ${major.name} courses`
-        : "More first-year courses that open doors across UTM",
-      codes: codes(first),
-    },
-    {
-      title: "🦅 Lighter workload signals",
-      blurb:
-        "Intro courses with lighter listed contact-hour signals — verify the workload yourself",
-      codes: codes(birds),
-    },
-    {
-      title: "🧪 Coursework signals",
-      blurb:
-        "Descriptions mention projects, labs, seminars, or discussion; assessment details are not verified",
-      codes: codes(coursework),
-    },
-    {
-      title: "📚 Popular program prerequisites",
-      blurb: "Courses that unlock the most upper-year options",
-      codes: codes(gateways),
-    },
-    {
-      title: "🧩 Required support courses",
-      blurb: "The other subjects your program needs",
-      codes: codes(byCode(support)),
-    },
-    { title: "🚀 Upper-year picks", blurb: "Once you've cleared the prereqs", codes: codes(upper) },
-    { title: "🎓 Seminars & capstones", blurb: "400-level, small classes", codes: codes(seminars) },
-  ];
-
-  return rails.filter((r) => r.codes.length > 0);
 }
 
 export const SUBJECTS = [...new Set(COURSES.map((c) => c.subject))].sort();

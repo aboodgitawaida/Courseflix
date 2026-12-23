@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, memo, useMemo } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { COURSES, type Rail } from "@/lib/courses";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { getCourse, type Course } from "@/lib/courses";
+import type { Rail } from "@/lib/feed";
 import { CourseCard } from "./CourseCard";
 import { CourseCardSkeleton } from "./CourseCardSkeleton";
 import { useReveal } from "@/hooks/use-reveal";
@@ -31,8 +32,7 @@ export const CourseRail = memo(function CourseRail({
     ref.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
   };
   const courses = useMemo(
-    () =>
-      rail.codes.map((c) => COURSES.find((x) => x.code === c)).filter(Boolean) as typeof COURSES,
+    () => rail.codes.map(getCourse).filter((c): c is Course => c !== undefined),
     [rail.codes],
   );
 
@@ -85,7 +85,22 @@ export const CourseRail = memo(function CourseRail({
           >
             {rail.title}
           </h2>
-          {rail.blurb && <p className="mt-1 text-sm text-neutral-500">{rail.blurb}</p>}
+          {(rail.blurb || rail.link) && (
+            <p className="mt-1 text-sm text-neutral-400">
+              {rail.blurb}{" "}
+              {rail.link && (
+                <a
+                  href={rail.link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="whitespace-nowrap font-semibold text-foreground/80 underline decoration-white/25 underline-offset-4 transition hover:decoration-brand"
+                >
+                  {rail.link.label}
+                  <ArrowUpRight aria-hidden="true" className="ml-0.5 inline h-3.5 w-3.5" />
+                </a>
+              )}
+            </p>
+          )}
         </div>
         <span className="hidden shrink-0 pb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground md:block">
           {courses.length} courses
@@ -114,7 +129,18 @@ export const CourseRail = memo(function CourseRail({
         >
           {loading
             ? Array.from({ length: 6 }).map((_, i) => <CourseCardSkeleton key={`skeleton-${i}`} />)
-            : courses.slice(0, shown).map((c) => <CourseCard key={c.code} course={c} />)}
+            : courses.slice(0, shown).map((c, i) =>
+                rail.ranked ? (
+                  <div key={c.code} className="top-ten-item">
+                    <span aria-hidden="true" className="top-ten-number">
+                      {i + 1}
+                    </span>
+                    <CourseCard course={c} />
+                  </div>
+                ) : (
+                  <CourseCard key={c.code} course={c} />
+                ),
+              )}
           {hasMore && <div ref={sentinelRef} aria-hidden="true" className="w-px shrink-0" />}
         </div>
       </div>

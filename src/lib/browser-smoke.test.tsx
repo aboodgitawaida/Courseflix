@@ -40,7 +40,7 @@ vi.mock("@/components/TopNav", () => ({
 }));
 
 vi.mock("@/components/Hero", () => ({
-  Hero: ({ major }: { major: string }) => <h1>Hero for {major}</h1>,
+  Hero: ({ program }: { program: string | null }) => <h1>Hero for {program}</h1>,
 }));
 
 vi.mock("@/components/CourseRail", () => ({
@@ -91,7 +91,7 @@ import { HomePage as Home } from "@/components/HomePage";
 import { AuthPage } from "../routes/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { useMajor } from "@/hooks/use-major";
-import { getRailsForMajor } from "./courses";
+import { getFeed } from "./feed";
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -115,7 +115,7 @@ describe("browser smoke tests", () => {
   it("keeps a phone to three rows until more are asked for", () => {
     vi.mocked(useMajor).mockReturnValue({ major: null, setMajor: vi.fn(), hydrated: true } as any);
     render(<Home />);
-    const rows = getRailsForMajor(null).map(
+    const rows = getFeed(null).map(
       (rail) => screen.getByText(rail.title).closest("section")!.parentElement!.classList,
     );
     const hidden = () => rows.map((classes) => classes.contains("max-md:hidden"));

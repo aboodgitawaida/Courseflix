@@ -2,10 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, Search, UserMinus, UserPlus, X } from "lucide-react";
+import { Check, Search, Share2, UserMinus, UserPlus, X } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
 import { PageBackdrop } from "@/components/PageBackdrop";
 import { useAuth } from "@/hooks/use-auth";
+import { useCourseUI } from "@/hooks/use-course-ui";
+import { useShortlist } from "@/lib/ratings";
+import { shareLink } from "@/lib/share";
 import { avatarSrc } from "@/lib/profile";
 import {
   useFriendShortlist,
@@ -16,11 +19,12 @@ import {
   useSendFriendRequest,
 } from "@/lib/social";
 import { getCourse } from "@/lib/courses";
+import { JoinButtons } from "@/components/JoinButtons";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { announce } from "@/lib/a11y";
 import { countPhrase, friendsEvent } from "@/lib/eagle-reactions";
 import { reactEagle } from "@/lib/study-eagle";
-import { pageHead } from "@/lib/site";
+import { pageHead, siteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/friends")({
   head: () =>
@@ -33,25 +37,78 @@ export const Route = createFileRoute("/friends")({
   component: FriendsPage,
 });
 
+const FIRST_COURSES = 4;
+
+/** What a friend has saved, with the ones you both want marked. */
 function FriendShortlist({ userId, name }: { userId: string; name: string }) {
   const { data: codes = [], isLoading, error } = useFriendShortlist(userId);
+  const { data: mine = [] } = useShortlist();
+  const { openPreview } = useCourseUI();
   if (isLoading) return <p className="text-xs text-muted-foreground">Loading shortlist…</p>;
   if (error) return <p className="text-xs text-muted-foreground">{name}'s shortlist is private.</p>;
   if (codes.length === 0)
     return <p className="text-xs text-muted-foreground">No saved courses yet.</p>;
+  const both = codes.filter((c) => mine.includes(c));
+  const shown = [...both, ...codes.filter((c) => !mine.includes(c))].slice(0, FIRST_COURSES);
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {codes.map((c) => (
+    <>
+      <ul className="divide-y divide-white/[0.07]">
+        {shown.map((code) => (
+          <li key={code}>
+            <button
+              type="button"
+              onClick={() => openPreview(code)}
+              className="flex min-h-11 w-full items-center gap-3 rounded-lg py-2 text-left transition hover:text-brand"
+            >
+              <span className="w-20 shrink-0 text-sm font-bold">{code}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                {getCourse(code)?.title ?? "No longer listed"}
+              </span>
+              {both.includes(code) && (
+                <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  You too
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {codes.length > FIRST_COURSES && (
         <Link
-          key={c}
-          to="/course/$code"
-          params={{ code: c }}
-          className="rounded-full border border-border/60 bg-surface-2 px-2.5 py-1 text-[11px] font-semibold transition hover:border-brand/60 hover:text-brand"
+          to="/profile/$id"
+          params={{ id: userId }}
+          className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold underline decoration-white/25 underline-offset-4 transition hover:decoration-brand"
         >
-          {c}
-          {getCourse(c) ? "" : " (unlisted)"}
+          See all {codes.length}
         </Link>
-      ))}
+      )}
+    </>
+  );
+}
+
+/** The quickest way to add someone: they open your link and tap once. */
+function InviteCard({ uid }: { uid: string }) {
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-4 rounded-3xl border border-brand/30 bg-brand/[0.08] p-5">
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 className="font-display text-xl font-bold tracking-tight">Send your link</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Classmates open it and add you. Then you see each other’s shortlists.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() =>
+          void shareLink({
+            title: "Add me on Courseflix",
+            text: "Add me on Courseflix so we can plan courses together",
+            url: siteUrl(`/profile/${uid}`),
+          })
+        }
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
+      >
+        <Share2 aria-hidden="true" className="h-4 w-4" /> Invite friends
+      </button>
     </div>
   );
 }
@@ -126,25 +183,24 @@ function FriendsPage() {
           </span>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Find classmates by username and compare what you're both planning to take.
+          Add classmates and see what they’re planning to take.
         </p>
 
         {!signedIn && (
           <div className="mt-8 rounded-3xl glass p-6">
-            <h2 className="font-display text-2xl">Sign in to add friends</h2>
-            <Link
-              to="/auth"
-              search={{ redirect: "/friends" }}
-              className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
-            >
-              Sign in
-            </Link>
+            <h2 className="font-display text-2xl">Take courses together</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              See which of your friends saved a course before you pick it. Friends need an account,
+              so only people you accept see your list.
+            </p>
+            <JoinButtons redirect="/friends" />
           </div>
         )}
 
         {signedIn && (
           <>
-            <div className="mt-6 flex items-center gap-2 rounded-full border border-border/60 bg-surface-2 px-4">
+            {uid && <InviteCard uid={uid} />}
+            <div className="mt-4 flex items-center gap-2 rounded-full border border-border/60 bg-surface-2 px-4">
               <Search className="h-4 w-4 text-muted-foreground" />
               <input
                 ref={searchRef}
@@ -255,7 +311,7 @@ function FriendsPage() {
                           disabled={respond.isPending}
                           onClick={() => respond.mutate({ id: r.id, accept: true })}
                           aria-label="Accept request"
-                          className="grid h-8 w-8 place-items-center rounded-full bg-brand text-primary-foreground transition hover:bg-brand-glow disabled:cursor-wait disabled:opacity-60"
+                          className="grid h-10 w-10 place-items-center rounded-full bg-brand text-primary-foreground transition hover:bg-brand-glow disabled:cursor-wait disabled:opacity-60"
                         >
                           <Check className="h-4 w-4" />
                         </button>
@@ -263,7 +319,7 @@ function FriendsPage() {
                           disabled={respond.isPending}
                           onClick={() => respond.mutate({ id: r.id, accept: false })}
                           aria-label="Decline request"
-                          className="grid h-8 w-8 place-items-center rounded-full border border-border/60 transition hover:border-brand/50 disabled:cursor-wait disabled:opacity-60"
+                          className="grid h-10 w-10 place-items-center rounded-full border border-border/60 transition hover:border-brand/50 disabled:cursor-wait disabled:opacity-60"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -291,14 +347,9 @@ function FriendsPage() {
                 </div>
               )}
               {!isLoading && (data?.accepted.length ?? 0) === 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    No friends yet — find a classmate to get started.
-                  </p>
-                  <p className="text-xs text-muted-foreground/80">
-                    Use the search bar above to find friends.
-                  </p>
-                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  No friends here yet. Send your link to the group chat.
+                </p>
               )}
               <div className="mt-3 space-y-3">
                 {data?.accepted.map((r) => {
@@ -335,7 +386,7 @@ function FriendsPage() {
                           disabled={remove.isPending}
                           onClick={() => remove.mutate(r.id)}
                           aria-label={`Remove ${name}`}
-                          className="grid h-8 w-8 place-items-center rounded-full border border-border/60 transition hover:border-brand/50 disabled:cursor-wait disabled:opacity-60"
+                          className="grid h-10 w-10 place-items-center rounded-full border border-border/60 transition hover:border-brand/50 disabled:cursor-wait disabled:opacity-60"
                         >
                           <UserMinus className="h-4 w-4" />
                         </button>

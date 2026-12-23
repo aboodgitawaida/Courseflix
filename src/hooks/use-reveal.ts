@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 /** Adds `reveal-in` to the element once it scrolls into view. Pair with the `reveal` utility. */
 export function useReveal<T extends HTMLElement>(options?: { rootMargin?: string }) {
   const ref = useRef<T>(null);
-  const rootMargin = options?.rootMargin ?? "0px 0px -10% 0px";
+  const rootMargin = options?.rootMargin ?? "0px 0px 12% 0px";
 
   useEffect(() => {
     const el = ref.current;
@@ -21,7 +21,7 @@ export function useReveal<T extends HTMLElement>(options?: { rootMargin?: string
           }
         }
       },
-      { rootMargin, threshold: 0.08 },
+      { rootMargin, threshold: 0 },
     );
     observer.observe(el);
     return () => observer.disconnect();
