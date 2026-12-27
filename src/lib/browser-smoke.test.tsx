@@ -27,13 +27,16 @@ vi.mock("@/hooks/use-major", () => ({
 }));
 
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: vi.fn(),
+  useAuth: vi.fn(() => ({ user: null, signedIn: false, loading: false })),
 }));
 
 vi.mock("@/lib/ratings", () => ({
   BIRD_COURSE_THRESHOLD: 2,
   useBirdCourses: () => ({ data: new Map<string, number>() }),
+  useMyRatings: () => ({ data: [] }),
 }));
+
+vi.mock("@/hooks/use-timetable", () => ({ useFullCourses: () => new Set() }));
 
 vi.mock("@/components/TopNav", () => ({
   TopNav: () => <nav>Top nav</nav>,

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/help")({
     pageHead({
       title: "Help centre",
       description:
-        "How Courseflix ratings, shortlists, friends and privacy work, and how to contact the creator.",
+        "How Courseflix ratings, plans, friends and privacy work, and how to contact the creator.",
       path: "/help",
     }),
   component: HelpPage,
@@ -23,7 +23,7 @@ const FAQ = [
   },
   {
     q: "What does the “Reddit says” pill mean?",
-    a: "We read public comments on r/UTM and r/UofT that mention a course and a program labels each one as calling the course easy or hard. When enough comments agree (at least 10 opinions), the course gets a gold (easy) or red (hard) pill. It is based on the comments we've read so far, a few labels can be wrong, and it is not a review by a Courseflix student. Courseflix is not affiliated with or endorsed by Reddit.",
+    a: "We read public comments on r/UTM and r/UofT that mention a course and a program labels each one as calling the course easy or hard. When enough comments agree (at least 10 opinions), the course gets a gold (easy) or red (hard) pill. The workload, interest and study tips on a course's page come from the same comments, summed up by software. All of it is based on the comments we've read so far, a few labels can be wrong, and it is not a review by a Courseflix student. Courseflix is not affiliated with or endorsed by Reddit.",
   },
   {
     q: "Why can't I post a review?",
@@ -35,7 +35,15 @@ const FAQ = [
   },
   {
     q: "How do I check that my courses fit together?",
-    a: "Save them with + and open My shortlist. It tries the lecture, tutorial and practical sections of every course running this term and shows weeks where nothing overlaps, starting with the fewest days on campus. Tap a course to take it in or out of the week. Times come from UTM's timetable on the date shown, and it can't see open seats, so check the official timetable before you enrol on ACORN.",
+    a: "Save them with + and open My plan. It tries every lecture, tutorial and practical section with seats left and shows weeks where nothing overlaps, starting with the fewest days on campus. You can ask for the best-rated profs, nothing before 10 or Fridays off, or tap Change to pick a section yourself. When it looks right, copy the sections and add them on ACORN.",
+  },
+  {
+    q: "Are the seat counts live?",
+    a: "They come straight from U of T's Timetable Builder and are at most a few minutes old for a single course, or about 15 minutes for the labels on cards. Some seats are held for certain programs, so a course can show seats that ACORN won't give you. If the timetable can't be reached, the site shows the last class times we saved and says so. Enrolling always happens on ACORN.",
+  },
+  {
+    q: "How does My major know what I can take next?",
+    a: "Pick your program and tick what you've taken. It compares that with the prerequisites in the UTM Academic Calendar and what runs this term. It can't check marks, credit counts or program-only rules, so it's a guide: the official rules and Degree Explorer are linked on the page.",
   },
   {
     q: "What are “Your courses” based on?",
@@ -43,11 +51,11 @@ const FAQ = [
   },
   {
     q: "Do I need an account to save courses?",
-    a: "No. Without one, your shortlist stays in the browser you're using. When you sign in on that browser, those courses move to your account so you can see them on any device.",
+    a: "No. Without one, your plan stays in the browser you're using. When you sign in on that browser, those courses move to your account so you can see them on any device.",
   },
   {
-    q: "Is my shortlist private?",
-    a: "You control it in Account settings. A private account means only accepted friends can see your shortlist. A public account means any signed-in student can. Shared links you generate yourself always work for anyone with the link.",
+    q: "Is my plan private?",
+    a: "You control it in Account settings. A private account means only accepted friends can see your plan. A public account means any signed-in student can. Shared links you generate yourself always work for anyone with the link.",
   },
   {
     q: "What do you do with my data?",

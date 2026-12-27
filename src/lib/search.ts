@@ -2,6 +2,7 @@ import { COURSES, matchesFilter, type Course } from "./courses";
 import { hasNoPrereqs, isOnline, openThisTerm, runsThisTerm, THIS_TERM } from "./glance";
 import { byPopularity } from "./popularity";
 import { getRedditOpinion, getRedditSignal } from "./reddit-signals";
+import { readSection, type RawSection, type Section } from "./class-times";
 import { normalize, SUBJECT_PHRASES } from "./subject-names";
 import { OFFERED, RUNS_FULL_YEAR, TERMS } from "./term-offerings";
 
@@ -19,6 +20,8 @@ export type SearchAnswer = {
   understood: string[];
   /** Anything the person should know about these results. */
   note?: string;
+  /** The query named a course or a subject, so the results are what was asked for. */
+  named?: boolean;
 };
 export type SearchExtras = {
   descriptions?: Record<string, string>;
@@ -28,6 +31,12 @@ export type SearchExtras = {
   birdMentions?: ReadonlyMap<string, number>;
   /** That many make it a bird course. */
   birdThreshold?: number;
+  /** A professor's Rate My Professors score. */
+  scoreOf?: (name: string) => number | undefined;
+  /** Seats left in each course this term. */
+  seats?: Record<string, number>;
+  /** When each course meets this term. */
+  times?: Record<string, RawSection[]>;
 };
 
 const FALL = TERMS.find((term) => term.startsWith("Fall"));
@@ -98,6 +107,31 @@ const AREAS: Array<[RegExp, Condition]> = [
   ],
 ];
 
+/** Asked about often, and only known once the live timetable has answered. */
+const HAS_SEATS =
+  /\b(?:(?:with |has |have )?(?:open |available |free |empty )(?:seats?|spots?|space|courses|classes)|(?:seats?|spots?|space) (?:left|open|available)|not full|still open)\b/;
+
+const DAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+const DAY = "(mon|tues?|wed(?:nes)?|thur?s?|fri)(?:days?)?";
+const NO_DAY = new RegExp(`\\b(?:no|not on|without) ${DAY}\\b|\\b${DAY} (?:off|free)\\b`);
+const NO_MORNINGS = /\b(?:no (?:early )?mornings?|not early|no 9 ?ams?|afternoons?(?: only)?)\b/;
+const EVENINGS = /\b(?:evenings?|nights?|after (?:5|work))\b/;
+const WHO_TEACHES =
+  /\bwho(?: is|s)? (?:teaches|teaching|the prof(?:essor)?(?: for)?)\b|\bprofs? (?:for|of)\b/;
+/** Whether a search needs professors' scores, or when courses meet. Both are big files. */
+export const asksWho = (query: string) => WHO_TEACHES.test(normalize(query));
+export const asksWhen = (query: string) =>
+  [NO_DAY, NO_MORNINGS, EVENINGS].some((pattern) => pattern.test(normalize(query)));
+
+/** A course fits when each part of it has a section that does. */
+const eachPart = (raw: RawSection[] | undefined, fits: (section: Section) => boolean) => {
+  const sections = (raw ?? []).map(readSection);
+  const kinds = new Set(sections.map((s) => s.kind));
+  return kinds.size > 0 && [...kinds].every((k) => sections.some((s) => s.kind === k && fits(s)));
+};
+
+const ASKS_PREREQS = /\b(?:pre ?req(?:uisite)?s?|requirements?)(?: (?:for|to|of))?\b|\bbefore\b/;
+
 const EASY =
   /\b(?:bird(?:y|ie)?(?: courses?)?|birds|easy|easiest|easier|gpa boosters?|gpa booster|light workload|chill)\b/;
 const HARD = /\b(?:danger zone|danger|hardest|hard|difficult|killer)\b/;
@@ -117,7 +151,9 @@ const FILLER = new Set(
     "a about an and any are at be best can class classes course courses credit credits do does " +
     "elective electives find for from get good has have how i in is it like list me most my need " +
     "next nice of on or please prof professor professors really semester should show some take " +
-    "taking teacher term that the there this to utm want what where which who with without year"
+    "taking taught teach teacher teaches teaching term that the there this to utm want what whats " +
+    "where which who whos with without year profs instructor review reviews rating ratings rated " +
+    "worth doing should seat seats spot spots"
   ).split(" "),
 );
 
@@ -174,7 +210,38 @@ export function searchCatalogue(
     note = message;
     asked = true;
   }
+  const { seats, times } = extras;
+  if (take(HAS_SEATS) && seats)
+    conditions.push({ label: "Seats left", test: (c) => (seats[c.code] ?? 0) > 0 });
+  const day = text.match(NO_DAY);
+  if (day && take(NO_DAY)) {
+    const at = DAY_NAMES.findIndex((name) => name.startsWith((day[1] ?? day[2])!.slice(0, 3)));
+    if (times)
+      conditions.push({
+        label: `No ${DAY_NAMES[at]![0]!.toUpperCase()}${DAY_NAMES[at]!.slice(1)} classes`,
+        test: (c) =>
+          eachPart(times[c.code], (s) => s.online || s.meetings.every((m) => m.day !== at + 1)),
+      });
+  }
+  if (take(NO_MORNINGS) && times)
+    conditions.push({
+      label: "Nothing before noon",
+      test: (c) =>
+        eachPart(times[c.code], (s) => s.online || s.meetings.every((m) => m.start >= 720)),
+    });
+  if (take(EVENINGS) && times)
+    conditions.push({
+      label: "Evening classes",
+      test: (c) =>
+        eachPart(
+          times[c.code],
+          (s) => s.meetings.length > 0 && s.meetings.every((m) => m.start >= 1020),
+        ),
+    });
+
   for (const [pattern, condition] of CONDITIONS) if (take(pattern)) conditions.push(condition);
+  // Read after "no prerequisites", so what's left is a question about one course.
+  const asks = take(WHO_TEACHES) ? "teachers" : take(ASKS_PREREQS) ? "prereqs" : null;
   let otherTerm = false;
   for (const [pattern, condition] of TERM_CONDITIONS) {
     if (!take(pattern)) continue;
@@ -249,12 +316,25 @@ export function searchCatalogue(
       : words.length === 0
         ? byLevel
         : mostTaken;
+  /** "who teaches csc148" is answered in the result itself. */
+  const reply = (c: Course) => {
+    if (!code || !asks) return undefined;
+    if (asks === "prereqs")
+      return hasNoPrereqs(c) ? "Nothing to take first" : `Take first: ${c.prereqRaw}`;
+    const people = (extras.professors?.get(c.code) ?? [])
+      .map((name) => ({ name, score: extras.scoreOf?.(name) }))
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .map(({ name, score }) => (score ? `${name} ${score.toFixed(1)}★` : name));
+    return people.length > 0 ? `Taught by ${people.join(", ")}` : undefined;
+  };
   const answer = (found: Scored[], extra?: string): SearchAnswer => {
+    if (code && asks) for (const hit of found) hit.why = reply(hit.course) ?? hit.why;
     found.sort((a, b) => b.score - a.score || order(a, b));
     return {
       hits: found.slice(0, limit).map(({ course, why }) => (why ? { course, why } : { course })),
       total: found.length,
       understood,
+      named: Boolean(code || subjects),
       ...((extra ?? note) ? { note: [note, extra].filter(Boolean).join(" ") } : {}),
     };
   };
@@ -315,7 +395,7 @@ function match(
       score += points;
       continue;
     }
-    if (/^\d+$/.test(word) && code.includes(word)) {
+    if (/^\d{2,}$/.test(word) && code.includes(word)) {
       score += 30;
       continue;
     }

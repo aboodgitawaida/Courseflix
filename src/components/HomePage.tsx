@@ -19,6 +19,8 @@ import { getFeaturedDeck, getFeed } from "@/lib/feed";
 import { announce } from "@/lib/a11y";
 import { getMajor } from "@/lib/majors";
 import { useMajor } from "@/hooks/use-major";
+import { useTaken } from "@/hooks/use-taken";
+import { useFullCourses } from "@/hooks/use-timetable";
 import { useYear, yearLabel } from "@/hooks/use-year";
 import { prefersReducedMotion } from "@/hooks/use-reveal";
 import { Fragment, useEffect, useState, useMemo } from "react";
@@ -42,8 +44,13 @@ export function HomePage() {
     return () => clearTimeout(t);
   }, [hydrated, currentMajor]);
 
-  const rails = useMemo(() => getFeed(major, { filter, year }), [major, filter, year]);
-  const deck = useMemo(() => getFeaturedDeck(major, { year }), [major, year]);
+  const { taken } = useTaken();
+  const full = useFullCourses();
+  const rails = useMemo(
+    () => getFeed(major, { filter, year, full, taken }),
+    [major, filter, year, full, taken],
+  );
+  const deck = useMemo(() => getFeaturedDeck(major, { year, taken }), [major, year, taken]);
   const { data: birdMentions } = useBirdCourses();
   const studentBirds = useMemo(() => {
     const known = new Set(COURSES.map((c) => c.code));
@@ -152,8 +159,11 @@ export function HomePage() {
             <Link to="/" className="transition hover:text-foreground">
               Browse
             </Link>
+            <Link to="/major" className="transition hover:text-foreground">
+              My major
+            </Link>
             <Link to="/list" className="transition hover:text-foreground">
-              My shortlist
+              My plan
             </Link>
             <Link to="/rate" className="transition hover:text-foreground">
               Rate your courses

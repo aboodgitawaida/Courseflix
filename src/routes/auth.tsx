@@ -28,7 +28,7 @@ export const Route = createFileRoute("/auth")({
     pageHead({
       title: "Sign in",
       description:
-        "Create a Courseflix account to save UTM courses to your shortlist and review the courses you've taken.",
+        "Create a Courseflix account to keep your UTM course plan and review the courses you've taken.",
       path: "/auth",
       index: false,
     }),
@@ -223,7 +223,7 @@ export function AuthPage() {
             </span>
           </h2>
           <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
-            Build a shortlist, review the courses you've survived, and swap picks with friends — all
+            Plan your courses, review the courses you've survived, and swap picks with friends — all
             free, all for UTM.
           </p>
         </div>
@@ -243,7 +243,8 @@ export function AuthPage() {
         </div>
       </aside>
 
-      <div className="relative flex min-w-0 flex-col items-center justify-center px-3 py-16 sm:px-6">
+      {/* The Study Eagle perches on the right edge, so the form keeps clear of him. */}
+      <div className="relative flex min-w-0 flex-col items-center justify-center px-3 py-16 sm:px-6 lg:pr-28 2xl:pr-6">
         <Link to="/" className="wordmark relative z-10 mb-10 text-3xl leading-none lg:hidden">
           Courseflix
         </Link>
@@ -273,8 +274,8 @@ export function AuthPage() {
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
                 {mode === "signin"
-                  ? "Your shortlist, friends and reviews are waiting."
-                  : "Free. Keeps your shortlist on every device and lets you add friends."}
+                  ? "Your plan, friends and reviews are waiting."
+                  : "Free. Keeps your plan on every device and lets you add friends."}
               </p>
               <button
                 type="button"

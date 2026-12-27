@@ -31,7 +31,7 @@ export const Route = createFileRoute("/friends")({
     pageHead({
       title: "Friends",
       description:
-        "Add UTM classmates on Courseflix, accept friend requests, and see which courses your friends have shortlisted.",
+        "Add UTM classmates on Courseflix, accept friend requests, and see which courses your friends have saved.",
       index: false,
     }),
   component: FriendsPage,
@@ -44,8 +44,8 @@ function FriendShortlist({ userId, name }: { userId: string; name: string }) {
   const { data: codes = [], isLoading, error } = useFriendShortlist(userId);
   const { data: mine = [] } = useShortlist();
   const { openPreview } = useCourseUI();
-  if (isLoading) return <p className="text-xs text-muted-foreground">Loading shortlist…</p>;
-  if (error) return <p className="text-xs text-muted-foreground">{name}'s shortlist is private.</p>;
+  if (isLoading) return <p className="text-xs text-muted-foreground">Loading their plan…</p>;
+  if (error) return <p className="text-xs text-muted-foreground">{name}’s plan is private.</p>;
   if (codes.length === 0)
     return <p className="text-xs text-muted-foreground">No saved courses yet.</p>;
   const both = codes.filter((c) => mine.includes(c));
@@ -93,7 +93,7 @@ function InviteCard({ uid }: { uid: string }) {
       <div className="min-w-0 flex-1 basis-56">
         <h2 className="font-display text-xl font-bold tracking-tight">Send your link</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Classmates open it and add you. Then you see each other’s shortlists.
+          Classmates open it and add you. Then you see each other’s plans.
         </p>
       </div>
       <button

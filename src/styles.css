@@ -215,6 +215,12 @@
 .light .text-emerald-300 {
   color: #166534;
 }
+.light .text-red-300 {
+  color: #b91c1c;
+}
+.light .text-amber-400 {
+  color: #b45309;
+}
 /* Course photos stay dark in the light theme, so words on them stay white. */
 .preview-art {
   color: #fff;
@@ -3075,6 +3081,40 @@ body:has([role="dialog"][data-state="open"]) .study-eagle-tuck {
 .fact-dot-open {
   background: #4ade80;
   box-shadow: 0 0 8px rgb(74 222 128 / 0.7);
+}
+.fact-dot-full {
+  background: #f87171;
+}
+.fact-full,
+.fact-few {
+  border-left: 1px solid rgb(255 255 255 / 0.2);
+  padding-left: 6px;
+}
+.fact-full {
+  color: #fca5a5;
+}
+.fact-few {
+  color: #fcd34d;
+}
+.light .fact-full,
+.light .fact-few {
+  border-color: rgb(15 23 42 / 0.2);
+}
+.light .fact-full {
+  color: #b91c1c;
+}
+.light .fact-few {
+  color: #92400e;
+}
+.light .rarity-card .fact-full,
+.light .rarity-card .fact-few {
+  border-color: rgb(255 255 255 / 0.3);
+}
+.light .rarity-card .fact-full {
+  color: #fecaca;
+}
+.light .rarity-card .fact-few {
+  color: #fde68a;
 }
 .light .fact {
   background: rgb(15 23 42 / 0.07);

@@ -6,9 +6,12 @@ import { ClassTimes } from "@/components/ClassTimes";
 import { TermFact } from "@/components/CourseGlance";
 import { LinkedCodes, PrereqTree } from "@/components/PrereqTree";
 import { CourseFacts } from "@/components/CourseFacts";
+import { ReadyCheck } from "@/components/ReadyCheck";
+import { RedditNotes } from "@/components/RedditNotes";
 import { FriendsOnCourse } from "@/components/FriendsOnCourse";
 import { countUnlocks, getCourse, getRelatedCourses } from "@/lib/courses";
 import { getCourseFacts } from "@/lib/course-facts";
+import { loadRedditNotes } from "@/lib/reddit-notes";
 import { getRedditOpinion } from "@/lib/reddit-signals";
 import { useSaveCourse } from "@/hooks/use-save-course";
 import { useCourseStats } from "@/lib/ratings";
@@ -32,7 +35,7 @@ import { useReveal } from "@/hooks/use-reveal";
 import { Burst } from "@/components/Burst";
 import { useEffect, useState } from "react";
 import { jsonLd, pageHead, siteUrl } from "@/lib/site";
-import { rmpUtmSearchUrl, timetableUrl } from "@/lib/links";
+import { redditSearchUrl, rmpUtmSearchUrl, timetableUrl } from "@/lib/links";
 import {
   creditsLabel,
   entryNote,
@@ -61,16 +64,22 @@ export const Route = createFileRoute("/course/$code")({
     if (!course) throw notFound();
     // Runs on the server for a first visit, so the browser gets this course's data and
     // not the files covering all of them.
-    const [descriptions, { getCoursePeople }, times] = await Promise.all([
+    const [descriptions, { getCoursePeople }, times, { COURSE_RULES }, notes] = await Promise.all([
       loadDescriptions(),
       import("@/lib/course-people"),
       loadClassTimes(),
+      import("@/lib/course-rules"),
+      loadRedditNotes(course.code),
     ]);
+    const [excludes = "", alongside = ""] = COURSE_RULES[course.code] ?? [];
     return {
       course,
       description: descriptions[course.code] ?? "",
       people: getCoursePeople(course.code),
       sections: times[THIS_TERM]?.[course.code] ?? [],
+      excludes,
+      alongside,
+      notes,
       related: getRelatedCourses(course).map((c) => c.code),
     };
   },
@@ -127,7 +136,8 @@ export const Route = createFileRoute("/course/$code")({
 });
 
 function CoursePage() {
-  const { course, description, people, sections, related } = Route.useLoaderData();
+  const { course, description, people, sections, excludes, alongside, notes, related } =
+    Route.useLoaderData();
   const [c1, c2] = course.poster;
   const [imageSrc, setImageSrc] = useState(() =>
     // Blurred and dimmed behind the title, so a mid-size image looks the same.
@@ -154,13 +164,18 @@ function CoursePage() {
   const comparing = compare.includes(course.code);
   const closed = entryNote(course.code);
   // "LEC0101" to whoever teaches it this term.
-  const teachers = new Map(
-    people.flatMap((p) =>
-      p.teaching
-        .filter((t) => t.term === THIS_TERM)
-        .flatMap((t) => t.sections.map((section) => [section, p.name] as const)),
-    ),
+  const teachers = new Map<string, string[]>();
+  for (const { name, teaching } of people)
+    for (const section of teaching
+      .filter((t) => t.term === (runsThisTerm(course.code) ? THIS_TERM : "Full year"))
+      .flatMap((t) => t.sections))
+      teachers.set(section, [...(teachers.get(section) ?? []), name]);
+  const ratings = new Map(
+    people.flatMap((p) => (p.rmp?.score ? [[p.name, p.rmp.score.rating] as const] : [])),
   );
+  const said = Boolean(notes || getRedditOpinion(course.code));
+  let step = 0;
+  const number = () => String(++step).padStart(2, "0");
   const [burst, setBurst] = useState(0);
   const rarityInfo = useCourseRarity(course.code);
   const { rarity } = rarityInfo;
@@ -263,7 +278,7 @@ function CoursePage() {
                   className="shine inline-flex items-center gap-2 rounded-full bg-brand px-4 py-3.5 text-sm font-semibold sm:px-6 text-primary-foreground shadow-2xl shadow-brand/40 transition hover:bg-brand-glow active:scale-[0.98]"
                 >
                   {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  {saved ? "In your shortlist" : "Add to shortlist"}
+                  {saved ? "In your plan" : "Add to my plan"}
                 </button>
                 <Burst trigger={burst} />
               </span>
@@ -348,7 +363,7 @@ function CoursePage() {
         >
           <div className="space-y-14 md:col-span-2">
             <div>
-              <SectionLabel n="01">About this course</SectionLabel>
+              <SectionLabel n={number()}>About this course</SectionLabel>
               <p className="text-lg leading-relaxed text-foreground/80">{description}</p>
               <a
                 href={calendarUrl(course.code)}
@@ -363,10 +378,22 @@ function CoursePage() {
               </a>
             </div>
 
+            {said && (
+              <div>
+                <SectionLabel n={number()}>What Reddit says</SectionLabel>
+                <RedditNotes code={course.code} notes={notes} />
+              </div>
+            )}
+
             <div>
-              <SectionLabel n="02">When it meets</SectionLabel>
+              <SectionLabel n={number()}>Times, profs and seats</SectionLabel>
               {sections.length > 0 ? (
-                <ClassTimes code={course.code} raw={sections} teachers={teachers} />
+                <ClassTimes
+                  code={course.code}
+                  raw={sections}
+                  teachers={teachers}
+                  ratings={ratings}
+                />
               ) : (
                 <p className="text-sm leading-relaxed text-foreground/80">
                   {runsThisTerm(course.code)
@@ -379,13 +406,38 @@ function CoursePage() {
             </div>
 
             <div>
-              <SectionLabel n="03">Before and after</SectionLabel>
+              <SectionLabel n={number()}>Before and after</SectionLabel>
+              <ReadyCheck code={course.code} />
               <PrereqTree code={course.code} />
               {/* The tree is a reading of this, so the calendar's own words stay beside it. */}
-              {course.prereqRaw !== course.prereqs[0] && parsePrereqs(course.prereqRaw) && (
-                <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                  In the calendar’s words: <LinkedCodes text={course.prereqRaw} />
-                </p>
+              {course.prereqRaw &&
+                course.prereqRaw !== course.prereqs[0] &&
+                parsePrereqs(course.prereqRaw) && (
+                  <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                    In the calendar’s words: <LinkedCodes text={course.prereqRaw} />
+                  </p>
+                )}
+              {(alongside || excludes) && (
+                <dl className="mt-6 space-y-3 text-sm leading-relaxed text-foreground/80">
+                  {alongside && (
+                    <div>
+                      <dt className="font-semibold text-foreground">Take it together with</dt>
+                      <dd>
+                        <LinkedCodes text={alongside} />
+                      </dd>
+                    </div>
+                  )}
+                  {excludes && (
+                    <div>
+                      <dt className="font-semibold text-foreground">
+                        Doesn’t count if you’ve taken
+                      </dt>
+                      <dd>
+                        <LinkedCodes text={excludes} />
+                      </dd>
+                    </div>
+                  )}
+                </dl>
               )}
             </div>
 
@@ -421,7 +473,7 @@ function CoursePage() {
                             <div className="flex items-center gap-2 text-xs font-semibold">
                               {score && (
                                 <span
-                                  className="flex items-center gap-1 text-amber-500"
+                                  className="flex items-center gap-1 text-amber-400"
                                   title={`${score.rating.toFixed(1)} out of 5`}
                                 >
                                   <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -449,7 +501,7 @@ function CoursePage() {
                                 href={rmp.profileUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex text-xs text-foreground/80 underline decoration-white/25 underline-offset-4 transition hover:decoration-brand"
+                                className="inline-flex py-1.5 text-xs text-foreground/80 underline decoration-foreground/25 underline-offset-4 transition hover:decoration-brand"
                               >
                                 {score
                                   ? `${score.reviewCount} review${score.reviewCount === 1 ? "" : "s"} on Rate My Professors, ${formatDay(score.retrievedAt)}`
@@ -478,7 +530,7 @@ function CoursePage() {
                     href={timetableUrl(course.code)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-brand hover:underline"
+                    className="inline-flex items-center gap-1 py-1 text-xs text-brand hover:underline"
                   >
                     As of {formatDay(TIMETABLE_RETRIEVED)}. Check the live timetable{" "}
                     <ExternalLink className="h-3 w-3" />
@@ -488,20 +540,20 @@ function CoursePage() {
             </div>
 
             <div>
-              <h3 className="font-display text-xl font-bold mb-3">Quick links</h3>
+              <h3 className="font-display text-xl font-bold mb-3">Where this comes from</h3>
               <div className="space-y-2">
                 {[
                   {
-                    label: "View on UTM Academic Calendar",
+                    label: "UTM Academic Calendar",
                     href: calendarUrl(course.code),
                   },
                   {
-                    label: "Check Timetable Builder availability",
-                    href: `https://ttb.utoronto.ca/?courseCode=${encodeURIComponent(course.code)}`,
+                    label: "U of T Timetable Builder",
+                    href: timetableUrl(course.code),
                   },
                   {
-                    label: `Search r/UTM for ${course.code}`,
-                    href: `https://www.reddit.com/r/UTM/search/?q=${encodeURIComponent(course.code)}&restrict_sr=1`,
+                    label: `r/UTM posts about ${course.code}`,
+                    href: redditSearchUrl(course.code),
                   },
                 ].map((l) => (
                   <a

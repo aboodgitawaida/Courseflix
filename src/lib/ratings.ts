@@ -267,7 +267,7 @@ export function useShortlist() {
           .select("course_code")
           .eq("user_id", auth.user.id)
           .order("created_at", { ascending: false });
-        if (error) throw new Error(`Could not load shortlist: ${error.message}`);
+        if (error) throw new Error(`Could not load your plan: ${error.message}`);
         return (data ?? []).map((row) => row.course_code as string);
       },
       staleTime: 15_000,
@@ -302,7 +302,7 @@ export function useToggleShortlist() {
           .delete()
           .eq("user_id", userId)
           .eq("course_code", code);
-        if (error) throw new Error(`Could not remove ${code} from shortlist: ${error.message}`);
+        if (error) throw new Error(`Could not remove ${code} from your plan: ${error.message}`);
         return "account";
       }
 
@@ -312,7 +312,7 @@ export function useToggleShortlist() {
           { user_id: userId, course_code: code },
           { onConflict: "user_id,course_code", ignoreDuplicates: true },
         );
-      if (error) throw new Error(`Could not save ${code} to shortlist: ${error.message}`);
+      if (error) throw new Error(`Could not save ${code} to your plan: ${error.message}`);
       return "account";
     },
     onMutate: async ({ code, saved }) => {
@@ -331,7 +331,7 @@ export function useToggleShortlist() {
       }
     },
     onSuccess: (_data, { code, saved }) => {
-      announce(saved ? `${code} removed from your shortlist.` : `${code} added to your shortlist.`);
+      announce(saved ? `${code} removed from your plan.` : `${code} added to your plan.`);
       if (!saved) {
         const count = queryClient.getQueryData<string[]>(["shortlist"])?.length ?? 0;
         const milestone = count === 5 || count === 10;

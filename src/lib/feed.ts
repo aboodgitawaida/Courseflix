@@ -118,14 +118,19 @@ function programCourses(major: Major, year: number | null): Mine {
 
 type Row = Omit<Rail, "codes"> & { from: Course[]; order?: Order; always?: boolean };
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** Fills the rows in order. A course appears once, in the first row that wants it. */
-function fill(rows: Row[]): Rail[] {
-  const used = new Set<string>();
+function fill(rows: Row[], full: ReadonlySet<string>, taken: ReadonlySet<string>): Rail[] {
+  const used = new Set(taken);
   const rails: Rail[] = [];
   for (const { from, order, always, ...rail } of rows) {
     const fresh = from.filter((c) => !used.has(c.code));
     if (fresh.length < (always ? 1 : SHORTEST_ROW)) continue;
     if (order) fresh.sort(order);
+    // A course with no seats goes behind the ones with room, but ahead of ones not running.
+    const place = (c: Course) => (full.has(c.code) ? 1 : 0) + (runsThisTerm(c.code) ? 0 : 2);
+    if (full.size > 0) fresh.sort((a, b) => place(a) - place(b));
     const codes = fresh.slice(0, ROW_LENGTH).map((c) => c.code);
     codes.forEach((code) => used.add(code));
     rails.push({ ...rail, codes });
@@ -164,7 +169,12 @@ export function easyElectives(majorId: string | null): Course[] {
   );
 }
 
-function everything(major: Major | undefined, year: number | null): Rail[] {
+function everything(
+  major: Major | undefined,
+  year: number | null,
+  full: ReadonlySet<string>,
+  taken: ReadonlySet<string>,
+): Rail[] {
   const own = new Set(major?.core);
   const mine = major && programCourses(major, year);
   const outside = CREDIT.filter((c) => walkIn(c) && !own.has(c.subject));
@@ -199,7 +209,7 @@ function everything(major: Major | undefined, year: number | null): Rail[] {
       from: CREDIT.filter((c) => c.level === 100 && runsThisTerm(c.code)),
       order: byPopularity,
     };
-    return [topTen, ...fill([easy, online, ...areas, more])];
+    return [topTen, ...fill([easy, online, ...areas, more], full, taken)];
   }
 
   const upperYear = year !== null && year >= UPPER;
@@ -217,6 +227,8 @@ function everything(major: Major | undefined, year: number | null): Rail[] {
   const asked = requirementsRow(major, mine);
   const rows = fill(
     upperYear ? [more, asked, easy, online, ...areas] : [asked, easy, online, ...areas, more],
+    full,
+    taken,
   );
   // The ranking is always whole, even when another row shows one of its courses.
   rows.splice(2, 0, topTen);
@@ -233,7 +245,13 @@ const FILTER_NAMES: Partial<Record<FilterId, string>> = {
   open: "no-prerequisite",
 };
 
-function filtered(filter: FilterId, major: Major | undefined, year: number | null): Rail[] {
+function filtered(
+  filter: FilterId,
+  major: Major | undefined,
+  year: number | null,
+  full: ReadonlySet<string>,
+  taken: ReadonlySet<string>,
+): Rail[] {
   const pool = CREDIT.filter((c) => matchesFilter(c, filter));
   const running = pool.filter((c) => runsThisTerm(c.code));
   const name = FILTER_NAMES[filter];
@@ -252,43 +270,65 @@ function filtered(filter: FilterId, major: Major | undefined, year: number | nul
         from: pool.filter((c) => matchesFilter(c, id)),
         order: now,
       }));
-  const rows = fill([
-    ...(mine
-      ? [
-          {
-            ...requirementsRow(major!, mine),
-            from: mine.required.filter((c) => matchesFilter(c, filter)),
-            blurb: "What the major asks for",
-            always: false,
-          },
-        ]
-      : []),
-    {
-      title: `🪶 Easy ${courses} this ${SEASON}`,
-      blurb: "Reddit calls them easy",
-      from: running.filter(isEasy),
-      order: first(surestEasy, byPopularity),
-    },
-    {
-      title: `🔥 More popular ${courses} this ${SEASON}`,
-      blurb: "Most students first",
-      from: running,
-      order: byPopularity,
-    },
-    ...groups,
-  ]);
+  const rows = fill(
+    [
+      ...(mine
+        ? [
+            {
+              ...requirementsRow(major!, mine),
+              from: mine.required.filter((c) => matchesFilter(c, filter)),
+              blurb: "What the major asks for",
+              always: false,
+            },
+          ]
+        : []),
+      {
+        title: `🪶 Easy ${courses} this ${SEASON}`,
+        blurb: "Reddit calls them easy",
+        from: running.filter(isEasy),
+        order: first(surestEasy, byPopularity),
+      },
+      {
+        title: `🔥 More popular ${courses} this ${SEASON}`,
+        blurb: "Most students first",
+        from: running,
+        order: byPopularity,
+      },
+      ...groups,
+    ],
+    full,
+    taken,
+  );
   // Too few matches for several rows: one row with all of them.
   return rows.length > 0
     ? rows
-    : fill([{ title: "Everything that matches", from: pool, order: now, always: true }]);
+    : fill(
+        [{ title: "Everything that matches", from: pool, order: now, always: true }],
+        full,
+        taken,
+      );
 }
 
 export function getFeed(
   majorId: string | null,
-  { filter = "all", year = null }: { filter?: FilterId; year?: number | null } = {},
+  {
+    filter = "all",
+    year = null,
+    full = NONE,
+    taken = NONE,
+  }: {
+    filter?: FilterId;
+    year?: number | null;
+    /** Courses with no seats left. */
+    full?: ReadonlySet<string>;
+    /** Courses they've already taken, which are left out. */
+    taken?: ReadonlySet<string>;
+  } = {},
 ): Rail[] {
   const major = getMajor(majorId);
-  return filter === "all" ? everything(major, year) : filtered(filter, major, year);
+  return filter === "all"
+    ? everything(major, year, full, taken)
+    : filtered(filter, major, year, full, taken);
 }
 
 /**
@@ -297,17 +337,23 @@ export function getFeed(
  */
 export function getFeaturedDeck(
   majorId: string | null,
-  { year = null, size = 5 }: { year?: number | null; size?: number } = {},
+  {
+    year = null,
+    size = 5,
+    taken = NONE,
+  }: { year?: number | null; size?: number; taken?: ReadonlySet<string> } = {},
 ): Course[] {
   const major = getMajor(majorId);
   const mine = major && programCourses(major, year);
   const subjects = new Set(major?.core);
-  const own = mine ? [...mine.required.filter((c) => runsThisTerm(c.code)), ...mine.others] : [];
+  const own = (
+    mine ? [...mine.required.filter((c) => runsThisTerm(c.code)), ...mine.others] : []
+  ).filter((c) => !taken.has(c.code));
   if (year !== null && year >= UPPER) own.sort(first(byYear(year), byPopularity));
   // The first card is the biggest thing on the page: make it the program's own subject.
   const ownSubject = (c: Course) => subjects.has(c.subject);
   const deck = [...own.filter(ownSubject), ...own.filter((c) => !ownSubject(c))].slice(0, size);
-  const open = CREDIT.filter((c) => walkIn(c) && c.level <= 200).sort(
+  const open = CREDIT.filter((c) => walkIn(c) && c.level <= 200 && !taken.has(c.code)).sort(
     first((a, b) => Number(isEasy(b)) - Number(isEasy(a)), byPopularity),
   );
   for (const c of open) {

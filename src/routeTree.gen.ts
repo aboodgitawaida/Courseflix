@@ -16,6 +16,7 @@ import { Route as BracketRouteImport } from './routes/bracket'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as ListRouteImport } from './routes/list'
+import { Route as MajorRouteImport } from './routes/major'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RateRouteImport } from './routes/rate'
 import { Route as ReviewsRouteImport } from './routes/reviews'
@@ -23,9 +24,11 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WrappedRouteImport } from './routes/wrapped'
+import { Route as ApiSeatsRouteImport } from './routes/api/seats'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as CourseCodeRouteImport } from './routes/course.$code'
 import { Route as ProfileIdRouteImport } from './routes/profile.$id'
+import { Route as ApiTimetableCodeRouteImport } from './routes/api/timetable.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +63,11 @@ const HelpRoute = HelpRouteImport.update({
 const ListRoute = ListRouteImport.update({
   id: '/list',
   path: '/list',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MajorRoute = MajorRouteImport.update({
+  id: '/major',
+  path: '/major',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -97,6 +105,11 @@ const WrappedRoute = WrappedRouteImport.update({
   path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSeatsRoute = ApiSeatsRouteImport.update({
+  id: '/api/seats',
+  path: '/api/seats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -112,6 +125,11 @@ const ProfileIdRoute = ProfileIdRouteImport.update({
   path: '/profile/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTimetableCodeRoute = ApiTimetableCodeRouteImport.update({
+  id: '/api/timetable/$code',
+  path: '/api/timetable/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -121,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/friends': typeof FriendsRoute
   '/help': typeof HelpRoute
   '/list': typeof ListRoute
+  '/major': typeof MajorRoute
   '/privacy': typeof PrivacyRoute
   '/rate': typeof RateRoute
   '/reviews': typeof ReviewsRoute
@@ -128,9 +147,11 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/wrapped': typeof WrappedRoute
+  '/api/seats': typeof ApiSeatsRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/course/$code': typeof CourseCodeRoute
   '/profile/$id': typeof ProfileIdRoute
+  '/api/timetable/$code': typeof ApiTimetableCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -140,6 +161,7 @@ export interface FileRoutesByTo {
   '/friends': typeof FriendsRoute
   '/help': typeof HelpRoute
   '/list': typeof ListRoute
+  '/major': typeof MajorRoute
   '/privacy': typeof PrivacyRoute
   '/rate': typeof RateRoute
   '/reviews': typeof ReviewsRoute
@@ -147,9 +169,11 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/wrapped': typeof WrappedRoute
+  '/api/seats': typeof ApiSeatsRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/course/$code': typeof CourseCodeRoute
   '/profile/$id': typeof ProfileIdRoute
+  '/api/timetable/$code': typeof ApiTimetableCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,6 +184,7 @@ export interface FileRoutesById {
   '/friends': typeof FriendsRoute
   '/help': typeof HelpRoute
   '/list': typeof ListRoute
+  '/major': typeof MajorRoute
   '/privacy': typeof PrivacyRoute
   '/rate': typeof RateRoute
   '/reviews': typeof ReviewsRoute
@@ -167,9 +192,11 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/wrapped': typeof WrappedRoute
+  '/api/seats': typeof ApiSeatsRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/course/$code': typeof CourseCodeRoute
   '/profile/$id': typeof ProfileIdRoute
+  '/api/timetable/$code': typeof ApiTimetableCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -181,6 +208,7 @@ export interface FileRouteTypes {
     | '/friends'
     | '/help'
     | '/list'
+    | '/major'
     | '/privacy'
     | '/rate'
     | '/reviews'
@@ -188,9 +216,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/wrapped'
+    | '/api/seats'
     | '/auth/reset-password'
     | '/course/$code'
     | '/profile/$id'
+    | '/api/timetable/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -200,6 +230,7 @@ export interface FileRouteTypes {
     | '/friends'
     | '/help'
     | '/list'
+    | '/major'
     | '/privacy'
     | '/rate'
     | '/reviews'
@@ -207,9 +238,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/wrapped'
+    | '/api/seats'
     | '/auth/reset-password'
     | '/course/$code'
     | '/profile/$id'
+    | '/api/timetable/$code'
   id:
     | '__root__'
     | '/'
@@ -219,6 +252,7 @@ export interface FileRouteTypes {
     | '/friends'
     | '/help'
     | '/list'
+    | '/major'
     | '/privacy'
     | '/rate'
     | '/reviews'
@@ -226,9 +260,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/verify-email'
     | '/wrapped'
+    | '/api/seats'
     | '/auth/reset-password'
     | '/course/$code'
     | '/profile/$id'
+    | '/api/timetable/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -239,6 +275,7 @@ export interface RootRouteChildren {
   FriendsRoute: typeof FriendsRoute
   HelpRoute: typeof HelpRoute
   ListRoute: typeof ListRoute
+  MajorRoute: typeof MajorRoute
   PrivacyRoute: typeof PrivacyRoute
   RateRoute: typeof RateRoute
   ReviewsRoute: typeof ReviewsRoute
@@ -246,8 +283,10 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WrappedRoute: typeof WrappedRoute
+  ApiSeatsRoute: typeof ApiSeatsRoute
   CourseCodeRoute: typeof CourseCodeRoute
   ProfileIdRoute: typeof ProfileIdRoute
+  ApiTimetableCodeRoute: typeof ApiTimetableCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -301,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/major': {
+      id: '/major'
+      path: '/major'
+      fullPath: '/major'
+      preLoaderRoute: typeof MajorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -350,6 +396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/seats': {
+      id: '/api/seats'
+      path: '/api/seats'
+      fullPath: '/api/seats'
+      preLoaderRoute: typeof ApiSeatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/reset-password': {
       id: '/auth/reset-password'
       path: '/reset-password'
@@ -369,6 +422,13 @@ declare module '@tanstack/react-router' {
       path: '/profile/$id'
       fullPath: '/profile/$id'
       preLoaderRoute: typeof ProfileIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/timetable/$code': {
+      id: '/api/timetable/$code'
+      path: '/api/timetable/$code'
+      fullPath: '/api/timetable/$code'
+      preLoaderRoute: typeof ApiTimetableCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -392,6 +452,7 @@ const rootRouteChildren: RootRouteChildren = {
   FriendsRoute: FriendsRoute,
   HelpRoute: HelpRoute,
   ListRoute: ListRoute,
+  MajorRoute: MajorRoute,
   PrivacyRoute: PrivacyRoute,
   RateRoute: RateRoute,
   ReviewsRoute: ReviewsRoute,
@@ -399,8 +460,10 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WrappedRoute: WrappedRoute,
+  ApiSeatsRoute: ApiSeatsRoute,
   CourseCodeRoute: CourseCodeRoute,
   ProfileIdRoute: ProfileIdRoute,
+  ApiTimetableCodeRoute: ApiTimetableCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

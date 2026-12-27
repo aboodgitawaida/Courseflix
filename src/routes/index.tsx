@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({
     const page = pageHead({
       title: "Courseflix | Browse Every UTM Course",
       description:
-        "Every UTM course in one feed: rows built for your program, student reviews, bird courses and prerequisite paths. Save a shortlist and share it with friends.",
+        "Every UTM course in one feed: rows built for your program, student reviews, bird courses and prerequisite paths. Save a plan and share it with friends.",
       path: "/",
     });
     return {

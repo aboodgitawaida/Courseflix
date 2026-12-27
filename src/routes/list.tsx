@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Bookmark, Copy, Link2, MessageCircle, Plus, Share2, Sparkles, X } from "lucide-react";
+import { CalendarDays, Copy, Link2, MessageCircle, Plus, Share2, Sparkles, X } from "lucide-react";
 import { TopNav } from "@/components/TopNav";
 import { PageBackdrop } from "@/components/PageBackdrop";
 import { CourseRail } from "@/components/CourseRail";
 import { GlanceFacts } from "@/components/CourseGlance";
+import { KeyDates } from "@/components/KeyDates";
 import { WeekPlan } from "@/components/WeekPlan";
 import {
   DropdownMenu,
@@ -17,9 +18,13 @@ import { getCourse, type Course } from "@/lib/courses";
 import { getFeed } from "@/lib/feed";
 import { runsThisTerm, THIS_TERM } from "@/lib/glance";
 import { requirementRole } from "@/lib/program-requirements";
+import { needText, readiness } from "@/lib/readiness";
 import { useAuth } from "@/hooks/use-auth";
 import { useCourseUI } from "@/hooks/use-course-ui";
+import { useExclusions } from "@/hooks/use-exclusions";
 import { useMajor } from "@/hooks/use-major";
+import { useTaken } from "@/hooks/use-taken";
+import { useFullCourses } from "@/hooks/use-timetable";
 import { useYear } from "@/hooks/use-year";
 import { useShortlist, useToggleShortlist } from "@/lib/ratings";
 import { shortlistEvent } from "@/lib/eagle-reactions";
@@ -39,9 +44,9 @@ export const Route = createFileRoute("/list")({
 
   head: () =>
     pageHead({
-      title: "My shortlist",
+      title: "My plan",
       description:
-        "Your saved UTM courses in one place. Share your shortlist link with friends and compare picks before enrolment opens.",
+        "Your UTM courses in one week that works, with live seats and professors. Share it with friends before you enrol on ACORN.",
       path: "/list",
       index: false,
     }),
@@ -68,7 +73,7 @@ function ListPage() {
   const now = useMemo(() => courses.filter((c) => runsThisTerm(c.code)), [courses]);
   const later = courses.filter((c) => !runsThisTerm(c.code));
   const shareUrl = siteUrl(`/list?ids=${encodeURIComponent(courses.map((c) => c.code).join(","))}`);
-  const shareText = `My UTM course shortlist 👇\n${courses.map((c) => `• ${c.code} — ${c.title}`).join("\n")}\n\n${shareUrl}`;
+  const shareText = `My UTM course plan 👇\n${courses.map((c) => `• ${c.code} — ${c.title}`).join("\n")}\n\n${shareUrl}`;
 
   useEffect(() => {
     if (shared || !signedIn || isLoading || shortlistError) return;
@@ -78,7 +83,7 @@ function ListPage() {
 
   useEffect(() => {
     if (!shared && !authLoading && !isLoading && !shortlistError) {
-      announce(`${courses.length} shortlist course${courses.length === 1 ? "" : "s"} loaded.`);
+      announce(`${courses.length} saved course${courses.length === 1 ? "" : "s"} loaded.`);
     }
   }, [authLoading, courses.length, isLoading, shared, shortlistError]);
 
@@ -102,7 +107,7 @@ function ListPage() {
     setAdding(true);
     try {
       for (const c of missing) await toggle.mutateAsync({ code: c.code, saved: false });
-      toast.success(`${missing.length} added to your shortlist`);
+      toast.success(`${missing.length} added to your plan`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save them all");
     } finally {
@@ -119,13 +124,13 @@ function ListPage() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
-              <Bookmark aria-hidden="true" className="h-3.5 w-3.5" />
-              {shared ? "Shared shortlist" : "My shortlist"}
+              <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
+              {shared ? "Shared plan" : "My plan"}
             </p>
             <h1 className="mt-2 font-mega text-[clamp(2.2rem,6vw,4.5rem)] font-black leading-[0.95] tracking-[-0.05em] animate-fade-in-up">
               {shared ? "A friend’s" : "My"}{" "}
               <span className="font-serif-accent text-gradient-brand pr-[0.05em] text-[1.12em] font-normal">
-                list.
+                plan.
               </span>
             </h1>
             <p className="mt-2 text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -143,7 +148,7 @@ function ListPage() {
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow disabled:opacity-60"
                 >
                   <Plus aria-hidden="true" className="h-4 w-4" />
-                  {adding ? "Saving…" : `Save ${missing.length} to my list`}
+                  {adding ? "Saving…" : `Save ${missing.length} to my plan`}
                 </button>
               )}
               {FEATURES.wrapped && (
@@ -180,7 +185,7 @@ function ListPage() {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="min-h-11">
                     <a
-                      href={`https://www.reddit.com/r/UTM/submit?title=${encodeURIComponent("My UTM course shortlist")}&text=${encodeURIComponent(shareText)}`}
+                      href={`https://www.reddit.com/r/UTM/submit?title=${encodeURIComponent("My UTM course plan")}&text=${encodeURIComponent(shareText)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -199,7 +204,7 @@ function ListPage() {
         </div>
 
         {shared && skippedCount > 0 && (
-          <p className="mt-3 max-w-2xl text-xs text-amber-200/80">
+          <p className="mt-3 max-w-2xl text-xs text-amber-200">
             {skippedCount} shared entr{skippedCount === 1 ? "y was" : "ies were"} skipped because
             {skippedCount === 1 ? " it was" : " they were"} invalid, unavailable, or duplicated.
           </p>
@@ -213,12 +218,10 @@ function ListPage() {
         )}
 
         {!shared && !authLoading && !isLoading && courses.length === 0 && shortlistError && (
-          <QueryErrorState
-            message="Could not load your shortlist."
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorState message="Could not load your plan." onRetry={() => void refetch()} />
         )}
 
+        {!shared && courses.length > 0 && <OnlyOneCounts codes={codes} />}
         {courses.length > 0 && (
           <div className="mt-7 grid items-start gap-8 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
             {now.length > 0 && (
@@ -235,6 +238,7 @@ function ListPage() {
               </>
             )}
             <div className="min-w-0 space-y-8">
+              {!shared && <KeyDates />}
               {later.length > 0 && (
                 <Group
                   title={now.length > 0 ? "Not this term" : `Not in ${THIS_TERM}`}
@@ -244,8 +248,8 @@ function ListPage() {
                 />
               )}
               {onDevice && !isLoading && (
-                <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
-                  <h2 className="font-display text-xl font-bold tracking-tight">Keep this list</h2>
+                <div className="rounded-3xl border border-white/10 bg-foreground/[0.03] p-5">
+                  <h2 className="font-display text-xl font-bold tracking-tight">Keep this plan</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     It’s saved in this browser only. A free account keeps it on every device.
                   </p>
@@ -288,6 +292,7 @@ function Group({
 }) {
   const { openPreview } = useCourseUI();
   const { major } = useMajor();
+  const { taken } = useTaken();
   return (
     <section>
       <div className="flex items-baseline justify-between gap-3">
@@ -297,10 +302,11 @@ function Group({
       <ul className="mt-3 space-y-2.5">
         {courses.map((c) => {
           const role = requirementRole(major, c.code);
+          const ready = onRemove && taken.size > 0 ? readiness(c, taken) : null;
           return (
             <li
               key={c.code}
-              className="flex items-stretch overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-white/25"
+              className="flex items-stretch overflow-hidden rounded-2xl border border-white/10 bg-foreground/[0.03] transition hover:border-foreground/25"
             >
               <button
                 type="button"
@@ -326,6 +332,15 @@ function Group({
                       {role === "core" ? "Your major needs it" : "Counts for your major"}
                     </span>
                   )}
+                  {ready?.state === "missing" && (
+                    <span className="mt-2 block text-xs font-semibold text-amber-300">
+                      You still need{" "}
+                      {ready.needs
+                        .map((need) => needText(need, 2))
+                        .filter(Boolean)
+                        .join(", and ") || "something first"}
+                    </span>
+                  )}
                 </span>
               </button>
               {onRemove && (
@@ -347,16 +362,40 @@ function Group({
   );
 }
 
+/** Two courses that cover the same ground only give one credit, which is easy to miss. */
+function OnlyOneCounts({ codes }: { codes: string[] }) {
+  const { taken } = useTaken();
+  const pairs = useExclusions(codes, taken);
+  if (pairs.length === 0) return null;
+  return (
+    <div
+      role="status"
+      className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm leading-relaxed"
+    >
+      {pairs.map(([a, b]) => (
+        <p key={a + b}>
+          <strong className="font-semibold">
+            Only one of {a} and {b} counts.
+          </strong>{" "}
+          {taken.has(b) ? `You’ve taken ${b}.` : "UTM lists them as exclusions of each other."}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** An empty list is where people start, so it offers somewhere to start from. */
 function NothingYet({ onDevice }: { onDevice: boolean }) {
   const { major } = useMajor();
   const year = useYear();
+  const { taken } = useTaken();
+  const full = useFullCourses();
   const rows = useMemo(
     () =>
-      getFeed(major, { year })
+      getFeed(major, { year, full, taken })
         .filter((row) => !row.ranked)
         .slice(0, 2),
-    [major, year],
+    [major, year, full, taken],
   );
   return (
     <div className="relative -mt-10 pb-20">

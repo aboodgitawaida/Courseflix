@@ -2,8 +2,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   Award,
-  Bookmark,
+  CalendarDays,
   Code2,
+  GraduationCap,
   Home,
   LifeBuoy,
   ListChecks,
@@ -47,14 +48,16 @@ export function MobileTabBar() {
   const active = searchOpen
     ? 1
     : meOpen
-      ? 3
+      ? 4
       : pathname === "/"
         ? 0
-        : pathname === "/list"
+        : pathname === "/major"
           ? 2
-          : ME_PATHS.some((p) => pathname.startsWith(p))
+          : pathname === "/list"
             ? 3
-            : -1;
+            : ME_PATHS.some((p) => pathname.startsWith(p))
+              ? 4
+              : -1;
 
   const tab =
     "relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60";
@@ -87,11 +90,11 @@ export function MobileTabBar() {
         aria-label="Primary"
         className="mobile-tabbar glass fixed inset-x-3 z-[var(--z-nav)] rounded-full p-1.5 shadow-2xl shadow-black/50 lg:hidden"
       >
-        <div className="relative grid grid-cols-4">
+        <div className="relative grid grid-cols-5">
           {active >= 0 && (
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 w-1/4 rounded-full bg-brand shadow-lg shadow-brand/40 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="absolute inset-y-0 w-1/5 rounded-full bg-brand shadow-lg shadow-brand/40 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{ transform: `translateX(${active * 100}%)` }}
             />
           )}
@@ -109,24 +112,32 @@ export function MobileTabBar() {
             Search
           </button>
           <Link
-            to="/list"
+            to="/major"
             className={`${tab} ${tone(2)}`}
+            aria-current={pathname === "/major" ? "page" : undefined}
+          >
+            <GraduationCap className="h-5 w-5" />
+            My major
+          </Link>
+          <Link
+            to="/list"
+            className={`${tab} ${tone(3)}`}
             aria-current={pathname === "/list" ? "page" : undefined}
           >
             <span className="relative">
-              <Bookmark className="h-5 w-5" />
+              <CalendarDays className="h-5 w-5" />
               {saved.length > 0 && (
                 <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[9px] font-bold text-black">
                   {saved.length > 99 ? "99+" : saved.length}
                 </span>
               )}
             </span>
-            Saved
+            My plan
           </Link>
           <button
             type="button"
             onClick={() => setMeOpen(true)}
-            className={`${tab} ${tone(3)}`}
+            className={`${tab} ${tone(4)}`}
             aria-haspopup="dialog"
           >
             <UserRound className="h-5 w-5" />

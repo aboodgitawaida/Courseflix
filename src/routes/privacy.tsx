@@ -46,7 +46,7 @@ function PrivacyPage() {
             policy.
           </span>
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: December 22, 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: December 27, 2026</p>
 
         <div className="mt-8 space-y-8 text-sm leading-7 text-muted-foreground">
           <Section title="The short version">
@@ -75,8 +75,8 @@ function PrivacyPage() {
             </p>
             <p>
               <strong className="text-foreground">Profile.</strong> Your display name, username,
-              avatar, program, year of study, and whether your shortlist is private. All of these
-              are optional except a display name, which defaults to “UTM student”.
+              avatar, program, year of study, and whether your plan is private. All of these are
+              optional except a display name, which defaults to “UTM student”.
             </p>
             <p>
               <strong className="text-foreground">Activity.</strong> The courses you save to your
@@ -103,9 +103,10 @@ function PrivacyPage() {
           <Section title="3. Public Reddit comments">
             <p>
               The “Reddit says” labels on courses are built from public comments on r/UTM and
-              r/UofT. We process them offline and publish only per-course counts of “easy” and
-              “hard”, never the comments, usernames or links. This does not involve your Courseflix
-              account or any information we hold about you.
+              r/UofT. We process them offline and publish only per-course counts (how many called a
+              course easy, hard, heavy or interesting) and a few short study tips summed up by
+              software, never the comments themselves, usernames or anything about a named person.
+              This does not involve your Courseflix account or any information we hold about you.
             </p>
           </Section>
 
@@ -116,9 +117,9 @@ function PrivacyPage() {
               signed in, and can be found through friend search.
             </p>
             <p>
-              <strong className="text-foreground">Your shortlist</strong> can be seen by other
-              signed-in students unless you make it private in Settings; a private shortlist is
-              visible only to your friends. Friends are notified when you save a course.
+              <strong className="text-foreground">Your plan</strong> can be seen by other signed-in
+              students unless you make it private in Settings; a private plan is visible only to
+              your friends. Friends are notified when you save a course.
             </p>
             <p>
               <strong className="text-foreground">Your reviews</strong> are public but are shown
@@ -143,18 +144,19 @@ function PrivacyPage() {
             <p>
               If you save courses without an account, that list also stays in your browser. If you
               later sign in on the same browser, those courses are added to your account and the
-              copy in your browser is removed. Ratings you start on the “Rate your courses” page
-              also stay in your browser until you post them.
+              copy in your browser is removed. The courses you tick as taken on My major, and the
+              sections you pick on My plan, stay in your browser. Ratings you start on the “Rate
+              your courses” page also stay in your browser until you post them.
             </p>
           </Section>
 
           <Section title="6. How we use it">
             <p>
-              Only to run Courseflix: to sign you in, show your shortlist and profile, calculate
-              course ratings from student reviews, power friends and notifications, screen reviews
-              for threats and personal information, send password-reset and email-confirmation
-              emails, prevent abuse, and understand which pages are used so we can improve the site.
-              We don&apos;t sell personal information or use it for advertising.
+              Only to run Courseflix: to sign you in, show your plan and profile, calculate course
+              ratings from student reviews, power friends and notifications, screen reviews for
+              threats and personal information, send password-reset and email-confirmation emails,
+              prevent abuse, and understand which pages are used so we can improve the site. We
+              don&apos;t sell personal information or use it for advertising.
             </p>
           </Section>
 
@@ -190,7 +192,7 @@ function PrivacyPage() {
             </p>
             <p>
               You can also edit your profile, delete individual reviews, remove saved courses, and
-              make your shortlist private at any time.
+              make your plan private at any time.
             </p>
           </Section>
 

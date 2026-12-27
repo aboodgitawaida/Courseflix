@@ -117,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, save a shortlist, and share it with friends.",
+          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, plan your week, and share it with friends.",
       },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -129,7 +129,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, save a shortlist, and share it with friends.",
+          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, plan your week, and share it with friends.",
       },
       { property: "og:site_name", content: "Courseflix" },
       { property: "og:type", content: "website" },
@@ -145,7 +145,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "twitter:description",
         content:
-          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, save a shortlist, and share it with friends.",
+          "Pick UTM courses like you pick what to watch. Choose your program, get curated rows, plan your week, and share it with friends.",
       },
       { name: "twitter:image", content: "https://www.courseflix.ca/og-image.jpg" },
       {

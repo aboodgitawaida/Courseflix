@@ -40,11 +40,12 @@ describe("the facts on a course", () => {
   });
 });
 
-describe("when classes start", () => {
-  it("is shown until the day itself, in Mississauga's time", () => {
+describe("the term's next date", () => {
+  it("is the first class, then the last day to add one, in Mississauga's time", () => {
     expect(classesStartNote(new Date("2027-01-02T12:00:00Z"))).toBe("Starts January 11");
     expect(classesStartNote(new Date("2027-01-11T04:30:00Z"))).toBe("Starts January 11");
-    expect(classesStartNote(new Date("2027-01-11T05:30:00Z"))).toBeNull();
+    expect(classesStartNote(new Date("2027-01-11T05:30:00Z"))).toBe("Add courses until January 24");
+    expect(classesStartNote(new Date("2027-01-25T05:30:00Z"))).toBeNull();
   });
 });
 

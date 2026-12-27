@@ -1,13 +1,21 @@
-// Refreshes four files in src/lib from the public U of T Timetable Builder:
+// Refreshes five files in src/lib from the public U of T Timetable Builder:
 //   term-offerings.ts       which courses run in which term
 //   course-instructors.ts   who teaches them
 //   term-details.ts         most popular, online, restricted and approval-only courses
 //   class-times-data.ts     when each section meets, for terms that aren't over
+//   course-rules.ts         exclusions and corequisites
 // Run it each term, and again when instructors or class times change:
 //   npm run timetable
 import { readFileSync, writeFileSync } from "node:fs";
+import {
+  compactSection,
+  instructorNames,
+  isOnlineSection as isOnline,
+  sectionName,
+  TIMETABLE_API,
+  timetableQuery,
+} from "../src/lib/timetable.ts";
 
-const API = "https://api.easi.utoronto.ca/ttb/getPageableCourses";
 // Newest first: that is the order terms are shown on the site.
 // Class times are only kept for terms that still have classes to go to.
 const TERMS = [
@@ -21,29 +29,13 @@ const PARALLEL = 4; // gentle on a university server
 const root = new URL("../", import.meta.url);
 
 async function page(n, attempt = 1) {
-  const res = await fetch(API, {
+  const res = await fetch(TIMETABLE_API, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     signal: AbortSignal.timeout(30_000),
-    body: JSON.stringify({
-      courseCodeAndTitleProps: { courseCode: "", courseTitle: "", courseSectionCode: "" },
-      departmentProps: [],
-      campuses: [],
-      sessions: [...TERMS.map((t) => t.session), "20269-20271"],
-      requirementProps: [],
-      instructor: "",
-      courseLevels: [],
-      deliveryModes: [],
-      dayPreferences: [],
-      timePreferences: [],
-      divisions: ["ERIN"],
-      creditWeights: [],
-      availableSpace: false,
-      waitListable: false,
-      page: n,
-      pageSize: PAGE_SIZE,
-      direction: "asc",
-    }),
+    body: JSON.stringify(
+      timetableQuery([...TERMS.map((t) => t.session), "20269-20271"], n, PAGE_SIZE),
+    ),
   }).catch((error) => ({ ok: false, status: error.message }));
   if (!res.ok) {
     if (attempt >= 3) throw new Error(`Timetable page ${n} failed: ${res.status}`);
@@ -87,45 +79,31 @@ const enrolledNow = {}; // the same for the newest term only
 const online = new Set();
 const restricted = new Set(); // only ever open to students in certain programs
 const byApproval = new Set(); // the department has to say yes or enrols you itself
+const rules = {}; // [exclusions, corequisites], in the calendar's words
+const plain = (html) =>
+  (html ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&#0?39;|&rsquo;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
 const classTimes = Object.fromEntries(ahead.map((t) => [t.label, {}]));
 
 // The timetable's enrolment indicators. Blank is open to everyone, and P gives some programs
 // first pick and then opens up. R and R1 never open to other programs.
 const OPEN = new Set(["", "P"]);
 const APPROVAL = new Set(["A", "AP", "E"]);
-const ONLINE_MODES = new Set(["SYNC", "ASYNC"]);
-const isOnline = (section) => {
-  const modes = (section.deliveryModes ?? []).map((m) => m.mode);
-  return modes.length > 0 && modes.every((mode) => ONLINE_MODES.has(mode));
-};
-const minutes = (moment) => moment.millisofday / 60_000;
-
-/** One section as [name, online, meetings, the sections it goes with], leaving out empty ends. */
-function compactSection(section, session) {
-  const seen = new Set();
-  const meetings = [];
-  for (const m of section.meetingTimes ?? []) {
-    if (m.sessionCode !== session) continue;
-    const room = m.building?.buildingCode ?? "";
-    // "ZZ" is the timetable's code for a time that is held for tests, not a class.
-    const kind = room === "ZZ" ? "test" : room;
-    const meeting = [m.start.day, minutes(m.start), minutes(m.end), kind];
-    if (seen.has(meeting.join())) continue;
-    seen.add(meeting.join());
-    meetings.push(meeting);
-  }
-  meetings.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const links = (section.linkedMeetingSections ?? []).map((l) => l.teachMethod + l.sectionNumber);
-  const row = [section.name.replace(/\s+/g, ""), isOnline(section) ? 1 : 0, meetings, links.sort()];
-  if (links.length === 0) row.pop();
-  return row;
-}
 for (const course of courses) {
   if (course.cancelInd === "Y") continue;
   if (!known.has(course.code)) {
     unknown.add(course.code);
     continue;
   }
+  const excludes = plain(course.cmCourseInfo?.exclusionsText);
+  const alongside = plain(course.cmCourseInfo?.corequisitesText);
+  if (excludes || alongside) rules[course.code] = alongside ? [excludes, alongside] : [excludes];
   const live = course.sections.filter((s) => s.cancelInd !== "Y");
   if (live.length === 0) continue;
   // A full-year course lists both sessions. It starts in the fall, so nobody can pick it
@@ -161,14 +139,10 @@ for (const course of courses) {
   for (const label of labels) {
     (offered.get(label) ?? fullYear).add(course.code);
     for (const section of lectures.length > 0 ? lectures : live) {
-      for (const person of section.instructors ?? []) {
-        const name = `${person.firstName ?? ""} ${person.lastName ?? ""}`
-          .replace(/\s+/g, " ")
-          .trim();
-        if (!name) continue;
+      for (const name of instructorNames(section)) {
         const list = (instructors[course.code] ??= []);
         const entry = list.find((i) => i.name === name && i.term === label);
-        const code = section.name.replace(/\s+/g, "");
+        const code = sectionName(section);
         if (!entry) list.push({ name, term: label, sections: [code] });
         else if (!entry.sections.includes(code)) entry.sections.push(code);
       }
@@ -270,6 +244,19 @@ export const RESTRICTED: ReadonlySet<string> = new Set(
 export const BY_APPROVAL: ReadonlySet<string> = new Set(
   ${JSON.stringify([...byApproval].sort().join(" "))}.split(" "),
 );
+`,
+);
+
+writeFileSync(
+  new URL("src/lib/course-rules.ts", root),
+  `// Generated by scripts/fetch-timetable.mjs from the official U of T Timetable Builder.
+// Large, so load it with import() from a loader or a query.
+/** Course: [courses it can't be taken with, courses to take alongside it], as UTM words them. */
+export const COURSE_RULES: Record<string, [excludes: string, alongside?: string]> = ${JSON.stringify(
+    Object.fromEntries(Object.entries(rules).sort(([a], [b]) => a.localeCompare(b))),
+    null,
+    2,
+  )};
 `,
 );
 

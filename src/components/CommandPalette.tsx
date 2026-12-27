@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Sparkles } from "lucide-react";
 import {
   CommandDialog,
   CommandGroup,
@@ -10,20 +11,25 @@ import {
 import { GlanceFacts } from "@/components/CourseGlance";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useMajor } from "@/hooks/use-major";
+import { useProfessorScore } from "@/hooks/use-professor-score";
+import { useSeatsNow } from "@/hooks/use-timetable";
+import { useClassTimes } from "@/lib/class-times";
 import { useDescriptions } from "@/lib/course-description";
 import { getCourse } from "@/lib/courses";
 import { THIS_TERM } from "@/lib/glance";
 import { getMajor } from "@/lib/majors";
 import { useProfessorNames } from "@/lib/professor-names";
 import { BIRD_COURSE_THRESHOLD, useBirdCourses } from "@/lib/ratings";
-import { searchCatalogue, suggestSpelling, type SearchHit } from "@/lib/search";
+import { quickAnswer, type QuickAnswer } from "@/lib/quick-answers";
+import { asksWhen, asksWho, searchCatalogue, suggestSpelling, type SearchHit } from "@/lib/search";
 import { TOP_TEN } from "@/lib/term-details";
 
 const SEASON = THIS_TERM.split(" ")[0]!.toLowerCase();
 /** Tapping one types it, which also shows how searches can be worded. */
 const IDEAS = [
   `Easy electives this ${SEASON}`,
-  "No prerequisites",
+  "Open seats, no prerequisites",
+  "Fridays off",
   "Online",
   "Easy science",
   "Easy humanities",
@@ -49,6 +55,23 @@ function SearchResult({ hit, onSelect }: { hit: SearchHit; onSelect: (code: stri
       {why && <span className="text-xs text-foreground/80">{why}</span>}
       <GlanceFacts course={course} />
     </CommandItem>
+  );
+}
+
+/** A question that isn't about a course, answered on the spot. */
+function Direct({ answer, onFollow }: { answer: QuickAnswer; onFollow: () => void }) {
+  return (
+    <Link
+      to={answer.to}
+      onClick={onFollow}
+      className="mx-3 mb-2 mt-3 block rounded-2xl border border-brand/35 bg-brand/10 p-4 transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
+    >
+      <span className="block font-display text-base font-bold leading-snug">{answer.title}</span>
+      <span className="mt-1 block text-sm text-foreground/80">{answer.detail}</span>
+      <span className="mt-2.5 inline-flex items-center gap-1.5 text-sm font-semibold">
+        {answer.link} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </span>
+    </Link>
   );
 }
 
@@ -103,11 +126,29 @@ export function CommandPalette() {
   const { data: birdMentions } = useBirdCourses();
   const query = useDeferredValue(q);
   const searching = query.trim() !== "";
+  const seats = useSeatsNow();
+  const scoreOf = useProfessorScore(searchOpen && asksWho(query));
+  const { data: allTimes } = useClassTimes(searchOpen && asksWhen(query));
+  const times = allTimes?.[THIS_TERM];
   const sources = useMemo(
-    () => ({ descriptions, professors, birdMentions, birdThreshold: BIRD_COURSE_THRESHOLD }),
-    [descriptions, professors, birdMentions],
+    () => ({
+      descriptions,
+      professors,
+      birdMentions,
+      birdThreshold: BIRD_COURSE_THRESHOLD,
+      scoreOf,
+      ...(seats ? { seats } : {}),
+      ...(times ? { times } : {}),
+    }),
+    [descriptions, professors, birdMentions, scoreOf, seats, times],
   );
-  const answer = useMemo(() => searchCatalogue(query, sources), [query, sources]);
+  const direct = useMemo(() => quickAnswer(query), [query]);
+  const answer = useMemo(() => {
+    const found = searchCatalogue(query, sources);
+    // "How do I enrol" isn't after the courses that happen to mention it.
+    const beside = found.named || found.understood.length > 0;
+    return direct && !beside ? { ...found, hits: [], total: 0 } : found;
+  }, [query, sources, direct]);
   const hits = searching ? answer.hits : MOST_POPULAR;
   // The top result is always the one Enter opens, until an arrow key or the mouse picks another.
   const [picked, setPicked] = useState("");
@@ -185,7 +226,8 @@ export function CommandPalette() {
             {answer.note && <span className="w-full text-foreground/80">{answer.note}</span>}
           </p>
         )}
-        {nothing ? (
+        {direct && <Direct answer={direct} onFollow={() => setSearchOpen(false)} />}
+        {nothing && direct ? null : nothing ? (
           <div className="px-4 py-8 text-center">
             <p className="font-display text-lg font-bold">Nothing for “{query.trim()}”</p>
             {spelling ? (

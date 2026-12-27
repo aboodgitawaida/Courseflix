@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Term } from "./term-offerings";
+import type { LiveCourse, SectionSeats } from "./timetable";
 
 export type RawMeeting = [day: number, start: number, end: number, room: string];
 export type RawSection = [name: string, online: 0 | 1, meetings: RawMeeting[], goesWith?: string[]];
@@ -17,6 +18,11 @@ export type Section = {
   tests: Meeting[];
   /** Other sections this one has to be taken with, e.g. a tutorial and its lab. */
   goesWith: string[];
+  /** Known only while the live timetable answers. */
+  seats?: SectionSeats;
+  teachers?: string[];
+  /** The best Rate My Professors score among its teachers. */
+  rating?: number;
 };
 
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -74,6 +80,24 @@ export function useClassTimes(enabled = true) {
 
 export function sectionsOf(times: RawClassTimes | undefined, term: Term, code: string): Section[] {
   return (times?.[term]?.[code] ?? []).map(readSection);
+}
+
+/** The live timetable's sections, with seats and who teaches them. */
+export function liveSections(
+  live: LiveCourse,
+  ratingOf: (name: string) => number | undefined = () => undefined,
+): Section[] {
+  return live.sections.map((raw) => {
+    const section = readSection(raw);
+    const teachers = live.teachers[section.name] ?? [];
+    const scores = teachers.map(ratingOf).filter((score) => score !== undefined);
+    return {
+      ...section,
+      seats: live.seats[section.name],
+      teachers,
+      ...(scores.length > 0 ? { rating: Math.max(...scores) } : {}),
+    };
+  });
 }
 
 function clock(minutes: number) {
@@ -172,12 +196,17 @@ function waiting(campus: Busy) {
   return slots;
 }
 
+const hasRoom = (section: Section) => !section.seats || section.seats.status === "open";
+/** Between sections at the same time: one with room, then the better-rated professor. */
+const nicerFirst = (a: Section, b: Section) =>
+  Number(hasRoom(b)) - Number(hasRoom(a)) || (b.rating ?? 0) - (a.rating ?? 0);
+
 /** One full way to take a course: a lecture, plus a tutorial and practical if it has them. */
 type Way = { code: string; sections: Section[]; busy: Busy; campus: Busy; days: number };
 
 function waysToTake({ code, sections }: CourseSections): Way[] {
   const kinds = new Map<string, Section[]>();
-  for (const section of sections)
+  for (const section of [...sections].sort(nicerFirst))
     kinds.set(section.kind, [...(kinds.get(section.kind) ?? []), section]);
   let combos: Section[][] = [[]];
   for (const options of kinds.values())
@@ -285,6 +314,88 @@ export function planWeeks(courses: CourseSections[], most = 5): Plan {
       .slice(0, most),
     certain: true,
   };
+}
+
+/** What a student can ask for on top of nothing overlapping. */
+export type Wish = "profs" | "late" | "friday";
+/** Sections chosen by hand: course, then kind, then the section's name. */
+export type Pinned = Record<string, Record<string, string>>;
+
+const LATE = 10 * 60;
+const FRIDAY = 5;
+const onCampus = (section: Section) => (section.online ? [] : section.meetings);
+
+const GRANTS: Record<Wish, (section: Section, all: Section[]) => boolean> = {
+  late: (s) => onCampus(s).every((m) => m.start >= LATE),
+  friday: (s) => onCampus(s).every((m) => m.day !== FRIDAY),
+  // Lectures only: tutorials and labs are run by teaching assistants.
+  profs: (s, all) => {
+    if (s.kind !== "LEC") return true;
+    const best = Math.max(0, ...all.map((o) => (o.kind === "LEC" ? (o.rating ?? 0) : 0)));
+    return (s.rating ?? 0) === best;
+  },
+};
+
+/** Every group of wishes, biggest first, keeping the ones asked for earliest. */
+function groupsOf(wishes: Wish[]): Wish[][] {
+  const groups = Array.from({ length: 1 << wishes.length }, (_, bits) =>
+    wishes.filter((_, i) => bits & (1 << i)),
+  );
+  return groups.sort((a, b) => b.length - a.length);
+}
+
+export type WishedPlan = Plan & {
+  granted: Wish[];
+  /** Courses with a lecture, tutorial or practical that has no seats left in any section. */
+  crowded: string[];
+};
+
+/**
+ * The best weeks that also leave out full sections and give the student what they asked for.
+ * When that isn't all possible it gives up wishes first, and full sections last.
+ */
+export function planWishedWeeks(
+  courses: CourseSections[],
+  { wishes = [], pinned = {} }: { wishes?: Wish[]; pinned?: Pinned } = {},
+  most = 5,
+): WishedPlan {
+  const crowded: string[] = [];
+  const chosen = courses.map(({ code, sections }) => ({
+    code,
+    sections: sections.filter((s) => {
+      const name = pinned[code]?.[s.kind];
+      // A pinned section that no longer exists is ignored.
+      return !name || name === s.name || !sections.some((o) => o.name === name);
+    }),
+  }));
+  const roomy = chosen.map(({ code, sections }) => {
+    const full = new Set<string>();
+    for (const kind of new Set(sections.map((s) => s.kind)))
+      if (!sections.some((s) => s.kind === kind && hasRoom(s))) full.add(kind);
+    if (full.size > 0) crowded.push(code);
+    const isPinned = (s: Section) => pinned[code]?.[s.kind] === s.name;
+    return {
+      code,
+      sections: sections.filter((s) => hasRoom(s) || full.has(s.kind) || isPinned(s)),
+    };
+  });
+
+  for (const granted of groupsOf(wishes)) {
+    const wished = roomy.map(({ code, sections }) => ({
+      code,
+      sections: sections.filter(
+        (s) => pinned[code]?.[s.kind] === s.name || granted.every((w) => GRANTS[w](s, sections)),
+      ),
+    }));
+    // A wish that leaves no tutorial at all would quietly drop the tutorial from the week.
+    const whole = wished.every(({ sections }, i) =>
+      roomy[i]!.sections.every((s) => sections.some((o) => o.kind === s.kind)),
+    );
+    if (!whole) continue;
+    const plan = planWeeks(wished, most);
+    if (plan.weeks.length > 0) return { ...plan, granted, crowded };
+  }
+  return { ...planWeeks(chosen, most), granted: [], crowded };
 }
 
 /** Whether a course has a set of sections that fits around a week as it stands. */

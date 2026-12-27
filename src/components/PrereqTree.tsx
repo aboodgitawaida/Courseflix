@@ -41,7 +41,7 @@ export function LinkedCodes({ text }: { text: string }) {
             key={i}
             type="button"
             onClick={() => openPreview(part)}
-            className="rounded font-semibold text-foreground underline decoration-brand/60 decoration-2 underline-offset-4 transition hover:decoration-brand"
+            className="rounded py-0.5 font-semibold text-foreground underline decoration-brand/60 decoration-2 underline-offset-4 transition hover:decoration-brand"
           >
             {part}
           </button>

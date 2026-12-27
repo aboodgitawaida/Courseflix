@@ -198,7 +198,7 @@ export function useFriendShortlist(userId: string | null) {
         .from("shortlists")
         .select("course_code")
         .eq("user_id", userId!);
-      if (error) throw new Error(`Could not load friend shortlist: ${error.message}`);
+      if (error) throw new Error(`Could not load your friend’s plan: ${error.message}`);
       return (data ?? []).map((row) => row.course_code as string);
     },
     retry: 1,

@@ -60,8 +60,11 @@ export function TopNav() {
           >
             Browse
           </Link>
+          <Link to="/major" className={desktopLink(pathname === "/major")}>
+            My major
+          </Link>
           <Link to="/list" className={desktopLink(pathname === "/list")}>
-            My Shortlist
+            My plan
           </Link>
           <Link to="/rate" className={desktopLink(pathname === "/rate")}>
             Rate courses

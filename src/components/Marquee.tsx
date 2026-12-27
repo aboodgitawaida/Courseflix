@@ -1,4 +1,11 @@
-const TOP = ["Bird courses", "Real ratings", "Prereq trees", "Shortlists", "Compare", "Zero cost"];
+const TOP = [
+  "Bird courses",
+  "Live seats",
+  "Prof ratings",
+  "Week planner",
+  "Prereq trees",
+  "Zero cost",
+];
 const BOTTOM = ["CSC", "PSY", "ECO", "BIO", "MAT", "POL", "CCT", "ANT", "MGM", "ENG", "STA", "SOC"];
 
 function Row({
