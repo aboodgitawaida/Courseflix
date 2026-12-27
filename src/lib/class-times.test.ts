@@ -4,7 +4,9 @@ import {
   fitsAround,
   formatMeetings,
   formatRange,
+  liveSections,
   planWeeks,
+  planWishedWeeks,
   readSection,
   sectionsOf,
   type CourseSections,
@@ -168,5 +170,89 @@ describe("the real timetable", () => {
         });
       }
     expect(planned).toBeGreaterThan(10);
+  });
+});
+
+describe("weeks with room in them", () => {
+  const seats = (left: number) => ({
+    left,
+    of: 50,
+    waiting: 0,
+    status: left > 0 ? ("open" as const) : ("full" as const),
+  });
+  const sections = (...raw: Array<[RawSection, number, number?]>): Section[] =>
+    raw.map(([r, left, rating]) => ({
+      ...readSection(r),
+      seats: seats(left),
+      ...(rating ? { rating } : {}),
+    }));
+  const early: RawSection = ["LEC0101", 0, [[1, at(9), at(11), "MN"]]];
+  const friday: RawSection = ["LEC0102", 0, [[5, at(13), at(15), "MN"]]];
+  const twin: RawSection = ["LEC0103", 0, [[1, at(9), at(11), "MN"]]];
+  const picked = (plan: ReturnType<typeof planWishedWeeks>) =>
+    plan.weeks[0]?.picks.map((p) => p.section.name);
+
+  it("skips a full section when another has seats", () => {
+    const code = "AAA100H5";
+    const plan = planWishedWeeks([{ code, sections: sections([early, 0], [friday, 5]) }]);
+    expect(picked(plan)).toEqual(["LEC0102"]);
+    expect(plan.crowded).toEqual([]);
+    // Same time, so the one with room stands in for the full one.
+    expect(picked(planWishedWeeks([{ code, sections: sections([early, 0], [twin, 5]) }]))).toEqual([
+      "LEC0103",
+    ]);
+  });
+
+  it("still makes a week when everything is full, and says so", () => {
+    const plan = planWishedWeeks([{ code: "AAA100H5", sections: sections([early, 0]) }]);
+    expect(picked(plan)).toEqual(["LEC0101"]);
+    expect(plan.crowded).toEqual(["AAA100H5"]);
+  });
+
+  it("grants wishes when it can, and says which when it can't", () => {
+    const both = [{ code: "AAA100H5", sections: sections([early, 5, 4.8], [friday, 5, 2.1]) }];
+    expect(picked(planWishedWeeks(both, { wishes: ["friday"] }))).toEqual(["LEC0101"]);
+    expect(picked(planWishedWeeks(both, { wishes: ["late"] }))).toEqual(["LEC0102"]);
+    expect(picked(planWishedWeeks(both, { wishes: ["profs"] }))).toEqual(["LEC0101"]);
+    const torn = planWishedWeeks(both, { wishes: ["late", "friday"] });
+    expect(torn.weeks.length).toBeGreaterThan(0);
+    expect(torn.granted).toEqual(["late"]);
+  });
+
+  it("keeps a section picked by hand, even a full one", () => {
+    const code = "AAA100H5";
+    const course = [{ code, sections: sections([early, 0], [friday, 5]) }];
+    const plan = planWishedWeeks(course, {
+      pinned: { [code]: { LEC: "LEC0101" } },
+      wishes: ["late"],
+    });
+    expect(picked(plan)).toEqual(["LEC0101"]);
+    // One that has since disappeared from the timetable doesn't break the week.
+    expect(picked(planWishedWeeks(course, { pinned: { [code]: { LEC: "LEC0999" } } }))).toEqual([
+      "LEC0102",
+    ]);
+  });
+
+  it("reads live sections with their seats and best-rated teacher", () => {
+    const [section] = liveSections(
+      {
+        at: "2027-01-05T15:00:00.000Z",
+        sections: [early],
+        seats: { LEC0101: seats(3) },
+        teachers: { LEC0101: ["Ada Lovelace", "Alan Turing"] },
+      },
+      (name) => (name === "Alan Turing" ? 4.5 : undefined),
+    );
+    expect(section).toMatchObject({ name: "LEC0101", rating: 4.5, seats: { left: 3 } });
+  });
+
+  it("never proposes an overlap for real courses, whatever is asked for", () => {
+    const real = TOP_TEN.slice(0, 4).map(([code]) => ({
+      code,
+      sections: sectionsOf(CLASS_TIMES, THIS_TERM, code),
+    }));
+    for (const wishes of [[], ["friday"], ["late", "friday", "profs"]] as const)
+      for (const week of planWishedWeeks(real, { wishes: [...wishes] }).weeks)
+        expect(noOverlaps(week)).toBe(true);
   });
 });

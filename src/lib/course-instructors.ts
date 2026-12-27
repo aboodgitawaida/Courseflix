@@ -11572,7 +11572,8 @@ export const PUBLISHED_INSTRUCTORS: Record<string, PublishedInstructor[]> = {
       "name": "Jenny Gao",
       "term": "Winter 2027",
       "sections": [
-        "LEC0101"
+        "LEC0101",
+        "LEC0102"
       ]
     }
   ],

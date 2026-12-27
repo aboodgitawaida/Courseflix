@@ -17,7 +17,7 @@ import { achievementDefinition } from "@/lib/achievements";
 function line(kind: string, name: string, code: string | null) {
   if (kind === "friend_request") return `${name} sent you a friend request`;
   if (kind === "friend_accepted") return `${name} accepted your friend request`;
-  if (kind === "shortlist_add") return `${name} added ${code ?? "a course"} to their shortlist`;
+  if (kind === "shortlist_add") return `${name} added ${code ?? "a course"} to their plan`;
   if (kind === "achievement_unlocked") {
     return `You unlocked ${achievementDefinition(code ?? "")?.name ?? "an achievement"}`;
   }

@@ -17,9 +17,9 @@ export function useSaveCourse(code: string) {
     try {
       const where = await toggle.mutateAsync({ code, saved });
       if (saved) {
-        toast.success(`${code} removed from your shortlist`);
+        toast.success(`${code} removed from your plan`);
       } else if (where === "account") {
-        toast.success(`${code} added to your shortlist`);
+        toast.success(`${code} added to your plan`);
       } else if (offeredAccount) {
         toast.success(`${code} saved on this device`);
       } else {
@@ -36,7 +36,7 @@ export function useSaveCourse(code: string) {
       }
       return !saved;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not update shortlist");
+      toast.error(error instanceof Error ? error.message : "Could not update your plan");
       return false;
     }
   }

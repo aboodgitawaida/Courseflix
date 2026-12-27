@@ -141,7 +141,7 @@ export function ProfileMenu() {
               className="rounded-lg border border-border/60 bg-surface-2/60 px-3 py-2 transition hover:border-brand/50"
             >
               <span className="block font-mega text-lg font-bold leading-none">{saved.length}</span>
-              <span className="text-[11px] text-muted-foreground">shortlisted</span>
+              <span className="text-[11px] text-muted-foreground">saved</span>
             </Link>
             <Link
               to="/achievements"
@@ -172,7 +172,7 @@ export function ProfileMenu() {
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/list">
-              <Bookmark className="mr-2 h-4 w-4" /> My shortlist
+              <Bookmark className="mr-2 h-4 w-4" /> My plan
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

@@ -70,8 +70,8 @@ function FriendProfilePage() {
           <div className="mt-6 rounded-3xl glass p-6">
             <h1 className="font-display text-2xl">A classmate wants to add you</h1>
             <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-              Friends on Courseflix see each other’s shortlists, so you can end up in the same
-              lecture. Make an account and you’ll come straight back here.
+              Friends on Courseflix see each other’s plans, so you can end up in the same lecture.
+              Make an account and you’ll come straight back here.
             </p>
             <JoinButtons redirect={`/profile/${id}`} />
           </div>
@@ -180,7 +180,7 @@ function ProfileBody({
           <Stat
             icon={<BookmarkCheck className="h-4 w-4" />}
             value={shortlist.isLoading ? "–" : codes.length}
-            label="Shortlisted"
+            label="In their plan"
           />
           <Stat
             icon={<Trophy className="h-4 w-4" />}
@@ -217,7 +217,7 @@ function ProfileBody({
         <section className="mt-8">
           <h2 className="font-display text-2xl">In common</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            You've both shortlisted {common.length} course{common.length === 1 ? "" : "s"}.
+            You’ve both saved {common.length} course{common.length === 1 ? "" : "s"}.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {common.map((code) => (
@@ -235,13 +235,11 @@ function ProfileBody({
       )}
 
       <section className="mt-8">
-        <h2 className="font-display text-2xl">Shortlist</h2>
+        <h2 className="font-display text-2xl">Course plan</h2>
         {shortlist.isLoading ? (
           <div className="mt-3 h-20 animate-pulse rounded-xl bg-primary/10" />
         ) : shortlist.error ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {p.display_name}'s shortlist is private.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{p.display_name}’s plan is private.</p>
         ) : codes.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No saved courses yet.</p>
         ) : (
@@ -379,7 +377,7 @@ function LockedProfile({
       )}
       <p className="mt-4 max-w-lg text-sm text-muted-foreground">
         <LockKeyhole className="mr-1 inline h-3.5 w-3.5 -translate-y-px" />
-        Shortlists and achievements are visible once you've added each other as friends.
+        Plans and achievements are visible once you've added each other as friends.
       </p>
       <div className="mt-6">
         {incomingId ? (

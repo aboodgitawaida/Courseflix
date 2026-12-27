@@ -139,8 +139,8 @@ export function Hero({
           </h1>
 
           <p className="mt-5 max-w-xl text-base md:mt-7 leading-relaxed text-muted-foreground md:text-lg animate-fade-in-up [animation-delay:0.6s] opacity-0">
-            Every UTM course: what Reddit really thinks of it, who teaches it, when it runs and what
-            you need first. Free, no account needed.
+            Reddit, prof ratings, live seats, prerequisites and your timetable, all in one place.
+            Every UTM course, free, no account needed.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3 md:mt-9 animate-fade-in-up [animation-delay:0.75s] opacity-0">

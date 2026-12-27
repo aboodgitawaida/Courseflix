@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { RawSection } from "./class-times";
 import { getCourse } from "./courses";
 import { hasNoPrereqs, isOnline, openThisTerm, runsThisTerm, THIS_TERM } from "./glance";
 import { getRedditSignal } from "./reddit-signals";
@@ -100,5 +101,34 @@ describe("searchCatalogue", () => {
     expect(suggestSpelling("easy chemestry")).toBe("easy chemistry");
     expect(suggestSpelling("psychology")).toBeNull();
     expect(suggestSpelling("zzzz")).toBeNull();
+  });
+
+  it("answers questions about one course in the result", () => {
+    const professors = new Map([["CSC148H5", ["Ada Lovelace", "Alan Turing"]]]);
+    const scoreOf = (name: string) => (name === "Alan Turing" ? 4.5 : undefined);
+    const why = (query: string) =>
+      searchCatalogue(query, { professors, scoreOf }).hits.find((h) => h.course.code === "CSC148H5")
+        ?.why;
+    expect(why("who teaches csc148")).toBe("Taught by Alan Turing 4.5★, Ada Lovelace");
+    expect(why("best prof for csc148")).toBe("Taught by Alan Turing 4.5★, Ada Lovelace");
+    expect(why("prerequisites for csc148")).toMatch(/^Take first: .*CSC108H5/);
+  });
+
+  it("finds courses with seats, and with days off", () => {
+    const seats = { PSY100Y5: 0, ECO101H5: 12, SOC100H5: 3 };
+    expect(codes("open seats", { seats }).sort()).toEqual(["ECO101H5", "SOC100H5"]);
+    const times: Record<string, RawSection[]> = {
+      ECO101H5: [["LEC0101", 0, [[5, 600, 660, "MN"]]]],
+      SOC100H5: [
+        ["LEC0101", 0, [[5, 600, 660, "MN"]]],
+        ["LEC0102", 0, [[2, 1080, 1200, "MN"]]],
+      ],
+    };
+    expect(codes("fridays off", { times })).toEqual(["SOC100H5"]);
+    expect(codes("evening classes", { times })).toEqual(["SOC100H5"]);
+  });
+
+  it("doesn't read a stray number as a course code", () => {
+    expect(codes("4 credits left")).toEqual([]);
   });
 });

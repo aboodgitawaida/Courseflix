@@ -2,6 +2,7 @@ import { Feather, Flame, Scale } from "lucide-react";
 import type { Course } from "@/lib/courses";
 import { entryNote, hasNoPrereqs, isOnline, runsThisTerm, termNote } from "@/lib/glance";
 import { getRedditOpinion } from "@/lib/reddit-signals";
+import { useSeatsNow } from "@/hooks/use-timetable";
 
 // Small facts about a course that read the same everywhere: search, compare, my list.
 
@@ -27,13 +28,27 @@ export function RedditFact({ code }: { code: string }) {
   );
 }
 
-/** When the course runs. The dot is green when it can still be started. */
+/** Below this many seats, how many are left matters. */
+const FEW_SEATS = 15;
+
+/** When the course runs, and whether there's room. The dot is green when it can be started. */
 export function TermFact({ code }: { code: string }) {
   const { label, open } = termNote(code);
+  const left = useSeatsNow()?.[code];
+  const full = open && left === 0;
   return (
     <span className="fact">
-      <span className={`fact-dot ${open ? "fact-dot-open" : ""}`} aria-hidden="true" />
+      <span
+        className={`fact-dot ${full ? "fact-dot-full" : open ? "fact-dot-open" : ""}`}
+        aria-hidden="true"
+      />
       {label}
+      {full && <span className="fact-full">Full</span>}
+      {open && left !== undefined && left > 0 && left <= FEW_SEATS && (
+        <span className="fact-few">
+          {left} seat{left === 1 ? "" : "s"} left
+        </span>
+      )}
     </span>
   );
 }

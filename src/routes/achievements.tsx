@@ -76,7 +76,7 @@ function AchievementsPage() {
             <Sparkles className="h-7 w-7 text-brand" />
             <h2 className="mt-4 font-display text-3xl font-bold">Your story starts here</h2>
             <p className="mt-2 max-w-lg text-sm text-muted-foreground">
-              Sign in to collect badges for reviews, shortlist picks, and building your Courseflix
+              Sign in to collect badges for reviews, course plans, and building your Courseflix
               circle.
             </p>
             <Link

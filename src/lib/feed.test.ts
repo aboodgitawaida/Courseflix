@@ -79,6 +79,24 @@ describe("the home page's rows", () => {
   });
 });
 
+describe("what the site knows about a student and about seats", () => {
+  it("leaves out what they've taken, and puts full courses behind ones with room", () => {
+    const rows = getFeed("computer-science");
+    const easy = rows.find((r) => r.title.includes("Easy electives"))!;
+    const [first, second] = easy.codes as [string, string];
+    const taken = new Set([first]);
+    const without = getFeed("computer-science", { taken });
+    expect(without.filter((r) => !r.ranked).flatMap((r) => r.codes)).not.toContain(first);
+    const full = new Set([second]);
+    const moved = getFeed("computer-science", { full }).find((r) => r.title === easy.title)!;
+    // Last, or off the end of a long row.
+    expect([-1, moved.codes.length - 1]).toContain(moved.codes.indexOf(second));
+    expect(
+      getFeaturedDeck("computer-science", { taken: new Set(["CSC108H5"]) }),
+    ).not.toContainEqual(expect.objectContaining({ code: "CSC108H5" }));
+  });
+});
+
 describe("the cards in the hero", () => {
   it("are five different courses anyone could start this term", () => {
     for (const program of PROGRAMS)

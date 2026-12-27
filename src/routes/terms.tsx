@@ -35,9 +35,9 @@ function TermsPage() {
             <h2 className="font-display text-2xl text-foreground">1. Agreement to these terms</h2>
             <p className="mt-2">
               These Terms of Use govern your access to and use of Courseflix, including its website,
-              course catalogue, ratings, reviews, shortlists, recommendations, and Study Eagle
-              features. By accessing Courseflix, you confirm that you have read and accepted these
-              Terms. If you do not agree, please do not use the service.
+              course catalogue, ratings, reviews, plans, recommendations, and Study Eagle features.
+              By accessing Courseflix, you confirm that you have read and accepted these Terms. If
+              you do not agree, please do not use the service.
             </p>
           </section>
 
@@ -131,7 +131,7 @@ function TermsPage() {
           <section>
             <h2 className="font-display text-2xl text-foreground">6. Privacy</h2>
             <p className="mt-2">
-              Courseflix may process account details, profile settings, shortlists, reviews, and
+              Courseflix may process account details, profile settings, saved courses, reviews, and
               usage information needed to provide the service. We do not sell personal information.
               We handle personal information in accordance with applicable Canadian privacy laws,
               which may include the federal Personal Information Protection and Electronic Documents

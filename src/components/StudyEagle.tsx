@@ -698,7 +698,7 @@ export function StudyEagle() {
           tip: "A quick tip for picking courses",
           onClick: () => answer(pickEagleLine("tips") ?? EAGLE_REPLIES[0]),
         },
-        { icon: Bookmark, label: "My shortlist", tip: "Courses you've saved", to: "/list" },
+        { icon: Bookmark, label: "My plan", tip: "Courses you've saved", to: "/list" },
         {
           icon: Search,
           label: "Find a course",

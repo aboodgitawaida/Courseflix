@@ -5,7 +5,7 @@ export type Term = "Winter 2027" | "Fall 2026";
 /** Newest first. */
 export const TERMS: Term[] = ["Winter 2027","Fall 2026"];
 export const FULL_YEAR = "Full year";
-export const TIMETABLE_RETRIEVED = "2026-12-22";
+export const TIMETABLE_RETRIEVED = "2026-12-27";
 
 export const OFFERED: Record<Term, ReadonlySet<string>> = {
   "Winter 2027": new Set(

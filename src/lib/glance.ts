@@ -32,6 +32,8 @@ export function hasNoPrereqs(course: Course): boolean {
   );
 }
 
+export const needsApproval = (code: string) => BY_APPROVAL.has(code);
+
 /** Who can enrol this term, when it isn't everyone. */
 export function entryNote(code: string): string | null {
   if (!runsThisTerm(code)) return null;
@@ -48,6 +50,10 @@ export const isOnline = (code: string) => ONLINE.has(code);
 
 /** 0.5 -> "0.5 credit", 1 -> "1 credit" */
 export const creditsLabel = (credits: number) => `${credits} credit${credits > 1 ? "s" : ""}`;
+
+/** "9:48 am", in the reader's own time. */
+export const clockTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
 
 /** "2026-12-22" -> "December 22" */
 export const formatDay = (day: string) =>

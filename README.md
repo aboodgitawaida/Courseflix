@@ -25,8 +25,10 @@
 - **A page for every course.** Official description, a "what this unlocks" prerequisite path, this term's instructors with Rate My Professors ratings, and links to the calendar, timetable and Reddit. Each page is server-rendered with its own SEO metadata.
 - **Bird courses and the danger zone.** Courses that r/UTM mostly calls easy glow gold; the ones it calls hard glow red. These are built from thousands of real Reddit comments (see [How the AI is used](#how-the-ai-is-used)).
 - **Student reviews.** Rate difficulty, workload and "would take again", one course at a time or everything you've taken in one go at `/rate`. Reviews are anonymous to the public, posting needs a confirmed email, and an AI check blocks threats, hate and doxxing without censoring honest criticism.
-- **Shortlist, compare and share.** Save courses, compare them side by side, share a list as a link, or export it as an Instagram-story image.
-- **Friends.** Add classmates, see each other's shortlists (unless private) and get notified when a friend saves a course.
+- **A plan that works.** Save courses and get a clash-free week built only from sections with seats left, with each professor's rating beside the time. Ask for Fridays off, swap a section, then copy the lot into ACORN. Share it as a link or an Instagram-story image.
+- **Live seats.** Seat counts come from U of T's Timetable Builder through a cached server route, and show on every card, search result and course page.
+- **My major.** Tick what you've taken to see what's left, what you're ready for this term, and how your breadth credits are going.
+- **Friends.** Add classmates, see each other's plans (unless private) and get notified when a friend saves a course.
 - **The little things.** A ⌘K command palette, achievements, light and dark themes, installable as a phone app, and the Study Eagle: an animated pixel-art companion who reacts to what you do on the site.
 
 ## How the recommendations work
@@ -83,7 +85,7 @@ flowchart LR
 ```
 
 - **Static data ships with the app.** The course catalogue, instructors and Reddit signals are bundled at build time. Browsing courses needs no database round-trip, and the big descriptions file is code-split and lazy-loaded.
-- **Supabase holds only user data.** That means reviews, shortlists, friendships, notifications and achievements, with row-level security on every table.
+- **Supabase holds only user data.** That means reviews, saved courses, friendships, notifications and achievements, with row-level security on every table.
 - **Privileged work runs in server functions.** Posting reviews, sending password resets and verification emails use the service-role key, which never leaves the server.
 
 ## Engineering highlights

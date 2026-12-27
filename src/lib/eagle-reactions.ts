@@ -39,7 +39,7 @@ export function friendsEvent(opts: { friends: number; incoming: number }): Eagle
   return null;
 }
 
-/** Who shortlisted this course: one friend by name, several as a count. */
+/** Who saved this course: one friend by name, several as a count. */
 export function whoPhrase(names: string[]): string {
   if (names.length === 1) return names[0];
   if (names.length === 2) return `${names[0]} and ${names[1]}`;

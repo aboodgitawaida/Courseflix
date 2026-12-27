@@ -84,7 +84,7 @@ export const EAGLE_LINES = {
   courseAdded: [
     "Nice pick!",
     "{code} is on the list. Bold.",
-    "Shortlisted. Future you says thanks.",
+    "Saved. Future you says thanks.",
     "{code}? Good eye. Mine are better, but good.",
     "Added. Check the prereqs before you get attached.",
     "{code} saved. Now read what students said.",
@@ -121,7 +121,7 @@ export const EAGLE_LINES = {
   friendAdded: [
     "A new study buddy!",
     "Two heads, fewer all-nighters.",
-    "Friend added. Compare shortlists, not grades.",
+    "Friend added. Compare plans, not grades.",
     "The flock grows.",
     "Good call. Group chats survive midterms.",
     "New friend. Swap notes, not panic.",
@@ -204,7 +204,7 @@ export const EAGLE_LINES = {
   lateLong: [
     "We've been up a while now. Water, then bed.",
     "Okay. Final answer: sleep is also productive.",
-    "I'll keep your shortlist safe. Go rest.",
+    "I'll keep your plan safe. Go rest.",
     "Still going? Brave. Also tired. Both can be true.",
     "The course list isn't going anywhere. You should.",
   ],
@@ -228,14 +228,14 @@ export const EAGLE_LINES = {
   manyPreviews: [
     "That's {count} previews. Want to compare a couple?",
     "{count} courses peeked at. Anything catching your eye?",
-    "Lots of browsing. Shortlist the ones you'd actually take.",
+    "Lots of browsing. Save the ones you'd actually take.",
     "{count} previews in. Decision fatigue is real.",
     "You've looked at {count}. Try Lighter options on your favourite.",
   ],
   /** A round number of courses on the shortlist. */
   shortlistMilestone: [
-    "{count} on your shortlist. Time to compare?",
-    "Shortlist: {count}. That's a real plan taking shape.",
+    "{count} in your plan. Time to compare?",
+    "{count} saved. That's a real plan taking shape.",
     "{count} saved. Check your workload balance.",
     "{count} courses in. Might be time to trim.",
     "Your list is up to {count}. Impressive.",
@@ -251,7 +251,7 @@ export const EAGLE_LINES = {
   /** Achievements shelf, signed in, nothing earned yet. */
   achievementsNone: [
     "Nothing on the shelf yet. Let's fix that.",
-    "Empty shelf. Review a course, shortlist a few, and watch it fill.",
+    "Empty shelf. Review a course, save a few, and watch it fill.",
     "You should go collect some badges. I'll cheer.",
     "Zero badges. Everyone starts there. Go get one.",
     "The shelf is bare. Write a review and I'll lift the trophy for you.",
@@ -282,7 +282,7 @@ export const EAGLE_LINES = {
   ],
   /** Shortlist page, signed in, nothing saved. */
   shortlistEmpty: [
-    "Your shortlist is empty. Go find something that sounds good.",
+    "Your plan is empty. Go find something that sounds good.",
     "Nothing saved yet. Tap the bookmark on any course.",
     "An empty list. A blank slate, my favourite kind.",
     "No courses yet. Try the search, I'll wait.",
@@ -300,7 +300,7 @@ export const EAGLE_LINES = {
   friendsNone: [
     "No friends here yet. Studying is easier with a buddy.",
     "Search a name above and send a request. I'll wait.",
-    "Add a friend and you'll see what they shortlist.",
+    "Add a friend and you'll see what they save.",
     "A flock of one. Let's grow it.",
     "Friends make the hard courses feel lighter. Find some.",
   ],
@@ -314,11 +314,11 @@ export const EAGLE_LINES = {
   ],
   /** A course page a friend has shortlisted. {who} is a name or '2 friends'. */
   courseFriends: [
-    "{who} shortlisted this. Great minds.",
-    "Peer pressure alert: {who} shortlisted this.",
-    "Your circle likes this one. {who} shortlisted it.",
+    "{who} saved this. Great minds.",
+    "Peer pressure alert: {who} saved this.",
+    "Your circle likes this one. {who} saved it.",
     "{who} already saved this. Ask how they found it.",
-    "Friends have taste. {who} shortlisted this.",
+    "Friends have taste. {who} saved this.",
   ],
   /** New notifications waiting at the start of a session. {what} is e.g. '3 new notifications'. */
   unreadNotifications: [
@@ -349,7 +349,7 @@ export const EAGLE_LINES = {
     "Sunday night. Lay out Monday's plan now.",
     "Sunday scaries? Plan one thing and it shrinks.",
     "Last night of the weekend. Pack tomorrow's to-do.",
-    "Sunday evening: a fine time to check your shortlist.",
+    "Sunday evening: a fine time to check your plan.",
     "One more Sunday hour? Then bed.",
   ],
   /** Saturday, or Sunday before the evening. */
@@ -363,7 +363,7 @@ export const EAGLE_LINES = {
   /** January 1st. */
   holidayNewYear: [
     "Happy New Year! Fresh term energy.",
-    "New year, new shortlist.",
+    "New year, new plan.",
     "Jan 1 and you're studying? Resolution already in motion.",
     "Happy New Year from the perch.",
     "New year. Same bird. Better plans.",
@@ -374,7 +374,7 @@ export const EAGLE_LINES = {
     "Love is in the air. So is exam stress. Breathe.",
     "Valentine's Day. My heart belongs to the syllabus.",
     "Roses are red, deadlines are due. I'm just a bird, but I'm rooting for you.",
-    "Happy Valentine's. A shortlist is a love letter to future you.",
+    "Happy Valentine's. A course plan is a love letter to future you.",
   ],
   /** October 31st. */
   holidayHalloween: [
@@ -397,7 +397,7 @@ export const EAGLE_LINES = {
     "New Year's Eve! Go celebrate. The courses can wait.",
     "Last day of the year. Make a tiny plan, then party.",
     "Happy New Year's Eve. I'll hold down the perch.",
-    "Cheers to the year! Shortlist for the new one tomorrow.",
+    "Cheers to the year! Plan the new one tomorrow.",
     "Year's almost over. You did well. Go have fun.",
   ],
   /** Opening a gold (bird) course: he powers up into gold. */
@@ -418,7 +418,7 @@ export const EAGLE_LINES = {
   ],
   /** Answers in the chat panel. */
   tips: [
-    "Try the course preview first, then shortlist anything that still feels like a good fit.",
+    "Try the course preview first, then save anything that still feels like a good fit.",
     "A good study plan starts with your prerequisites. Follow the path on the full course page.",
     "Compare workload and difficulty together. A high rating is not always an easy semester.",
     "Put two courses in the compare drawer to weigh them side by side.",

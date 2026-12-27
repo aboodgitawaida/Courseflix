@@ -16,10 +16,10 @@ export function FriendsOnCourse({ code }: { code: string }) {
   if (friendIds.length === 0) return null;
   const summary =
     names.length === 1
-      ? `${names[0]} shortlisted this`
+      ? `${names[0]} saved this`
       : names.length === 2
-        ? `${names[0]} and ${names[1]} shortlisted this`
-        : `${names[0]} and ${names.length - 1} other friends shortlisted this`;
+        ? `${names[0]} and ${names[1]} saved this`
+        : `${names[0]} and ${names.length - 1} other friends saved this`;
 
   return (
     <div className="rounded-2xl glass p-4">

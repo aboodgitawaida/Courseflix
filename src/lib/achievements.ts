@@ -20,7 +20,7 @@ const definitions = [
   {
     id: "first-shortlist",
     name: "First Pick",
-    description: "Save your first course to the shortlist.",
+    description: "Save your first course to your plan.",
     icon: "/achievements/first-shortlist.png",
     requirement: 1,
     accent: "from-red-500/25 to-orange-400/10",
@@ -28,7 +28,7 @@ const definitions = [
   {
     id: "shortlist-five",
     name: "The Collector",
-    description: "Build a shortlist of five courses.",
+    description: "Put five courses in your plan.",
     icon: "/achievements/shortlist-five.png",
     requirement: 5,
     accent: "from-amber-400/25 to-red-500/10",

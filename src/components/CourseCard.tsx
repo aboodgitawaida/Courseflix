@@ -217,7 +217,7 @@ export const CourseCard = memo(function CourseCard({
           <button
             onClick={onAdd}
             disabled={saving}
-            aria-label={`${inList ? "Remove" : "Add"} ${course.code} ${inList ? "from" : "to"} shortlist`}
+            aria-label={`${inList ? "Remove" : "Add"} ${course.code} ${inList ? "from" : "to"} your plan`}
             aria-busy={saving}
             className={`relative grid h-10 w-10 place-items-center rounded-full border lg:h-7 lg:w-7 border-white/[0.12] bg-white/[0.08] transition active:scale-[0.95] disabled:cursor-wait disabled:opacity-60 ${inList ? "bg-brand text-primary-foreground" : "hover:bg-white/[0.12]"}`}
           >

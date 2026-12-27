@@ -64,7 +64,7 @@ function WrappedPage() {
         text={
           shared
             ? "None of the courses in this link exist any more. Make your own instead."
-            : "Hit “Add to shortlist” on a few courses you're thinking about, then come back."
+            : "Hit “Add to my plan” on a few courses you're thinking about, then come back."
         }
         cta={{ to: "/", label: "Browse courses" }}
       />

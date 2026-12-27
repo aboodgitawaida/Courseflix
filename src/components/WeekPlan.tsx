@@ -1,24 +1,42 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Plus } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  Plus,
+} from "lucide-react";
 import { RedditFact } from "@/components/CourseGlance";
+import { SeatCount, TeacherScore } from "@/components/Seats";
 import { useCourseUI } from "@/hooks/use-course-ui";
 import { useMajor } from "@/hooks/use-major";
+import { useProfessorScore } from "@/hooks/use-professor-score";
 import { useSaveCourse } from "@/hooks/use-save-course";
+import { useTaken } from "@/hooks/use-taken";
+import { useLiveCourses, useSeatsNow } from "@/hooks/use-timetable";
+import { useWeekChoices, type WeekChoices } from "@/hooks/use-week-choices";
 import {
   dayName,
   findClashes,
   fitsAround,
   formatMeetings,
   formatRange,
-  planWeeks,
+  kindName,
+  liveSections,
+  planWishedWeeks,
   sectionsOf,
   useClassTimes,
   type CourseSections,
+  type Section,
   type Week,
+  type Wish,
 } from "@/lib/class-times";
 import { shortCode, type Course } from "@/lib/courses";
 import { easyElectives } from "@/lib/feed";
-import { formatDay, THIS_TERM } from "@/lib/glance";
+import { clockTime, formatDay, THIS_TERM } from "@/lib/glance";
+import { lastDayToAdd } from "@/lib/key-dates";
 import { UTM_LINKS } from "@/lib/links";
 import { copyText } from "@/lib/share";
 import { TIMETABLE_RETRIEVED } from "@/lib/term-offerings";
@@ -32,20 +50,46 @@ const FULL_LOAD = 5;
 const joinWords = (words: string[]) =>
   words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 
+const WISHES: Array<{ id: Wish; label: string; missed: string }> = [
+  { id: "profs", label: "Best-rated profs", missed: "the best-rated profs" },
+  { id: "late", label: "Nothing before 10", missed: "nothing before 10" },
+  { id: "friday", label: "Fridays off", missed: "Fridays off" },
+];
+
 /** Which sections to take so a term's courses don't overlap. */
 export function WeekPlan({ courses, own }: { courses: Course[]; own: boolean }) {
+  const codes = useMemo(() => courses.map((c) => c.code), [courses]);
   const { data: times, isError } = useClassTimes(courses.length > 0);
+  const { live, loading } = useLiveCourses(codes);
+  const seatsNow = useSeatsNow();
+  const { taken } = useTaken();
+  const scoreOf = useProfessorScore();
   const { major } = useMajor();
   const [choice, setChoice] = useState(0);
-  // What's been switched on or off by hand; everything else follows the full load.
-  const [switched, setSwitched] = useState<Record<string, boolean>>({});
+  const [mine, updateMine] = useWeekChoices();
+  // A friend's list is only being looked at, so what's changed there isn't kept.
+  const [theirs, setTheirs] = useState<WeekChoices>({ switched: {}, pinned: {}, wishes: [] });
+  const { switched, pinned, wishes } = own ? mine : theirs;
+  const change = (next: (now: WeekChoices) => WeekChoices) => {
+    if (own) updateMine(next);
+    else setTheirs(next);
+    setChoice(0);
+  };
 
   const listed = useMemo<CourseSections[]>(
     () =>
       times
-        ? courses.map((c) => ({ code: c.code, sections: sectionsOf(times, THIS_TERM, c.code) }))
+        ? codes.map((code) => {
+            const now = live.get(code);
+            return {
+              code,
+              sections: now?.sections.length
+                ? liveSections(now, scoreOf)
+                : sectionsOf(times, THIS_TERM, code),
+            };
+          })
         : [],
-    [times, courses],
+    [times, codes, live, scoreOf],
   );
   const schedulable = useMemo(
     () => listed.filter((c) => c.sections.some((s) => s.meetings.length > 0)),
@@ -55,41 +99,55 @@ export function WeekPlan({ courses, own }: { courses: Course[]; own: boolean }) 
     () => schedulable.filter((c, i) => switched[c.code] ?? i < FULL_LOAD),
     [schedulable, switched],
   );
-  const plan = useMemo(() => planWeeks(timed), [timed]);
+  const plan = useMemo(() => planWishedWeeks(timed, { wishes, pinned }), [timed, wishes, pinned]);
   const clashes = useMemo(() => (plan.weeks.length === 0 ? findClashes(timed) : []), [plan, timed]);
   const week = plan.weeks[Math.min(choice, plan.weeks.length - 1)];
   const suggestions = useMemo(() => {
     if (!times || !week || !own) return [];
-    const have = new Set(courses.map((c) => c.code));
+    const have = new Set(codes);
     const found: Course[] = [];
     for (const c of easyElectives(major)) {
       if (found.length === FITTING) break;
-      if (have.has(c.code)) continue;
+      if (have.has(c.code) || taken.has(c.code) || seatsNow?.[c.code] === 0) continue;
       const sections = sectionsOf(times, THIS_TERM, c.code);
       if (sections.length > 0 && fitsAround(week, { code: c.code, sections })) found.push(c);
     }
     return found;
-  }, [times, week, own, courses, major]);
+  }, [times, week, own, codes, major, seatsNow, taken]);
 
   if (isError) return null; // the list itself still works
-  if (!times) return <div className="h-72 animate-pulse rounded-3xl bg-white/5" />;
+  if (!times || (loading && live.size === 0))
+    return <div className="h-72 animate-pulse rounded-3xl bg-white/5" />;
 
   const untimed = listed.filter((c) => !schedulable.includes(c)).map((c) => c.code);
   const included = new Set(timed.map((c) => c.code));
-  const togetherWord = timed.length > 1 ? "They fit together" : "Your week";
   const colour = new Map(courses.map((c, i) => [c.code, COLOURS[i % COLOURS.length]!]));
+  const missed = WISHES.filter((w) => wishes.includes(w.id) && !plan.granted.includes(w.id));
+  const hasPins = timed.some(({ code }) => pinned[code]);
+  const checked = [...live.values()].map((l) => l.at).sort()[0];
+
+  const pin = (code: string, kind: string, name: string) =>
+    change((now) => {
+      const { [kind]: _, ...rest } = now.pinned[code] ?? {};
+      return {
+        ...now,
+        pinned: { ...now.pinned, [code]: name ? { ...rest, [kind]: name } : rest },
+      };
+    });
 
   return (
     <section aria-labelledby="week-title" className="space-y-5">
-      <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-6">
+      <div className="rounded-3xl border border-white/10 bg-foreground/[0.03] p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="week-title" className="font-display text-2xl font-bold tracking-tight">
-              {week && timed.length > 0
-                ? togetherWord
-                : timed.length === 0
-                  ? "Your week"
-                  : "These clash"}
+              {timed.length === 0
+                ? "Your week"
+                : !week
+                  ? "These clash"
+                  : timed.length > 1
+                    ? "They fit together"
+                    : "Your week"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
               {timed.length === 0
@@ -98,11 +156,13 @@ export function WeekPlan({ courses, own }: { courses: Course[]; own: boolean }) 
                   : "Tap a course to put it in your week."
                 : week
                   ? describe(week)
-                  : clashes.length > 0
-                    ? `${joinWords(clashes.map(([a, b]) => `${a} and ${b}`))} overlap in every section.`
-                    : plan.certain
-                      ? "Any two can work, but there’s no way to take them all at once."
-                      : "We couldn’t find a week that works. Try taking one out."}
+                  : hasPins
+                    ? "The sections you picked don’t work together. Set one back to “Best fit”."
+                    : clashes.length > 0
+                      ? `${joinWords(clashes.map(([a, b]) => `${a} and ${b}`))} overlap in every section.`
+                      : plan.certain
+                        ? "Any two can work, but there’s no way to take them all at once."
+                        : "We couldn’t find a week that works. Try taking one out."}
             </p>
           </div>
           {plan.weeks.length > 1 && (
@@ -126,115 +186,149 @@ export function WeekPlan({ courses, own }: { courses: Course[]; own: boolean }) 
           )}
         </div>
 
-        {schedulable.length > 1 && (
-          <ul aria-label="Courses in this week" className="mt-4 flex flex-wrap gap-2">
-            {schedulable.map(({ code }) => {
-              const on = included.has(code);
+        {timed.length > 0 && (
+          <ul aria-label="What matters to you" className="mt-4 flex flex-wrap gap-2">
+            {WISHES.filter((w) => w.id !== "profs" || live.size > 0).map(({ id, label }) => {
+              const on = wishes.includes(id);
               return (
-                <li key={code}>
+                <li key={id}>
                   <button
                     type="button"
                     aria-pressed={on}
-                    onClick={() => {
-                      setSwitched((now) => ({ ...now, [code]: !on }));
-                      setChoice(0);
-                    }}
-                    className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition ${
+                    onClick={() =>
+                      change((now) => ({
+                        ...now,
+                        wishes: on ? now.wishes.filter((w) => w !== id) : [...now.wishes, id],
+                      }))
+                    }
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
                       on
-                        ? "border-white/25 bg-white/10"
-                        : "border-dashed border-white/20 text-muted-foreground hover:border-white/40"
+                        ? "border-brand bg-brand text-primary-foreground"
+                        : "border-white/15 bg-white/5 hover:border-foreground/40"
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2.5 w-2.5 rounded-full ${on ? "" : "opacity-30"}`}
-                      style={{ background: colour.get(code) }}
-                    />
-                    {code}
+                    {on && <Check aria-hidden="true" className="h-3.5 w-3.5" />}
+                    {label}
                   </button>
                 </li>
               );
             })}
           </ul>
         )}
-
-        {week && timed.length > 0 && (
-          <>
-            <Grid week={week} colour={colour} />
-            <ul className="mt-5 space-y-2.5 text-sm">
-              {[...new Set(week.picks.map((p) => p.code))].map((code) => (
-                <li key={code} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="mt-1 h-3 w-3 shrink-0 rounded-full"
-                    style={{ background: colour.get(code) }}
-                  />
-                  <span className="min-w-0">
-                    <span className="font-semibold">{code}</span>
-                    {week.picks
-                      .filter((p) => p.code === code)
-                      .sort((a, b) => a.section.name.localeCompare(b.section.name))
-                      .map(({ section }) => (
-                        <span
-                          key={section.name}
-                          className="block text-xs leading-relaxed text-muted-foreground"
-                        >
-                          {section.name}: {formatMeetings(section.meetings) || "no set time"}
-                          {section.online && ", online"}
-                        </span>
-                      ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {sharedSlots(week).map((code) => (
-              <p key={code} className="mt-3 text-xs text-muted-foreground">
-                {code} lists its tutorial and practical in the same slot. UTM pairs them that way.
-              </p>
-            ))}
-            <button
-              type="button"
-              onClick={() => void copyText(asText(week), "Sections copied. Paste them anywhere.")}
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-sm font-semibold transition hover:border-brand/50"
-            >
-              <Copy aria-hidden="true" className="h-4 w-4" /> Copy these sections
-            </button>
-          </>
+        {week && missed.length > 0 && (
+          <p className="mt-3 text-xs text-amber-200" role="status">
+            No week with these courses has {joinWords(missed.map((w) => w.missed))}
+            {plan.granted.length > 0 ? " as well" : ""}, so this is the closest.
+          </p>
         )}
+
+        {week && timed.length > 0 && <Grid week={week} colour={colour} />}
+
+        {schedulable.length > 0 && (
+          <ul className="mt-5 divide-y divide-foreground/[0.08]">
+            {schedulable.map(({ code, sections }) => {
+              const on = included.has(code);
+              const picks =
+                week?.picks
+                  .filter((p) => p.code === code)
+                  .map((p) => p.section)
+                  .sort((a, b) => a.name.localeCompare(b.name)) ?? [];
+              return (
+                <li key={code} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`h-3 w-3 shrink-0 rounded-full ${on ? "" : "opacity-30"}`}
+                      style={{ background: colour.get(code) }}
+                    />
+                    <span className={`font-semibold ${on ? "" : "text-muted-foreground"}`}>
+                      {code}
+                    </span>
+                    {schedulable.length > 1 && (
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        aria-label={`${code} in your week`}
+                        onClick={() =>
+                          change((now) => ({
+                            ...now,
+                            switched: { ...now.switched, [code]: !on },
+                          }))
+                        }
+                        className="ml-auto inline-flex min-h-9 items-center rounded-full border border-white/15 px-3 text-xs font-semibold text-muted-foreground transition hover:border-foreground/40 hover:text-foreground"
+                      >
+                        {on ? "Leave out" : "Put back"}
+                      </button>
+                    )}
+                  </div>
+                  {on && picks.length > 0 && (
+                    <ul className="mt-1.5 space-y-1.5 pl-6">
+                      {picks.map((section) => (
+                        <SectionChoice
+                          key={section.kind}
+                          code={code}
+                          section={section}
+                          options={sections.filter((s) => s.kind === section.kind)}
+                          pinned={pinned[code]?.[section.kind] === section.name}
+                          onPick={(name) => pin(code, section.kind, name)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {week &&
+          sharedSlots(week).map((code) => (
+            <p key={code} className="mt-3 text-xs text-muted-foreground">
+              {code} lists its tutorial and practical in the same slot. UTM pairs them that way.
+            </p>
+          ))}
         {untimed.length > 0 && timed.length > 0 && (
           <p className="mt-4 text-xs text-muted-foreground">
             Not shown, no set times: {untimed.join(", ")}
           </p>
         )}
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          {THIS_TERM} times as of {formatDay(TIMETABLE_RETRIEVED)}. We can’t see open seats.{" "}
+          {checked
+            ? `Seats and times from U of T’s timetable at ${clockTime(checked)}. Some seats are held for certain programs.`
+            : `${THIS_TERM} times as of ${formatDay(TIMETABLE_RETRIEVED)}. We can’t reach the live seat count right now.`}{" "}
           <a
             href={UTM_LINKS.timetable}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-foreground/80 underline decoration-white/25 underline-offset-4 transition hover:decoration-brand"
+            className="font-semibold text-foreground/80 underline decoration-foreground/25 underline-offset-4 transition hover:decoration-brand"
           >
-            Check the official timetable <ExternalLink aria-hidden="true" className="h-3 w-3" />
+            Official timetable
           </a>
         </p>
       </div>
+
+      {week && timed.length > 0 && <Enrol week={week} crowded={plan.crowded} />}
 
       {suggestions.length > 0 && (
         <div className="rounded-3xl border border-amber-400/25 bg-amber-400/[0.05] p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold tracking-tight">
             Easy electives that still fit
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Around the week above.</p>
-          <ul className="mt-3 divide-y divide-white/[0.08]">
+          <p className="mt-1 text-sm text-muted-foreground">
+            Around the week above{seatsNow ? ", with seats left" : ""}.
+          </p>
+          <ul className="mt-3 divide-y divide-foreground/[0.08]">
             {suggestions.map((c) => (
               <Suggestion
                 key={c.code}
                 course={c}
                 // It joins the week as it is, instead of taking an older course's place.
                 onAdded={() =>
-                  setSwitched((now) => ({
+                  change((now) => ({
                     ...now,
-                    ...Object.fromEntries([...included, c.code].map((code) => [code, true])),
+                    switched: {
+                      ...now.switched,
+                      ...Object.fromEntries([...included, c.code].map((code) => [code, true])),
+                    },
                   }))
                 }
               />
@@ -243,6 +337,118 @@ export function WeekPlan({ courses, own }: { courses: Course[]; own: boolean }) 
         </div>
       )}
     </section>
+  );
+}
+
+/** One lecture, tutorial or practical in the week. The whole row opens the list of others. */
+function SectionChoice({
+  code,
+  section,
+  options,
+  pinned,
+  onPick,
+}: {
+  code: string;
+  section: Section;
+  options: Section[];
+  pinned: boolean;
+  onPick: (name: string) => void;
+}) {
+  const choices = options.length > 1;
+  return (
+    <li
+      className={`relative -mx-2 rounded-xl px-2 py-1.5 ${choices ? "transition focus-within:ring-2 focus-within:ring-brand/70 hover:bg-foreground/[0.06]" : ""}`}
+    >
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+          <span className="font-semibold text-foreground/90">
+            {formatMeetings(section.meetings) || "No set time"}
+          </span>
+          {section.online && ", online"} · {section.name}
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <TeacherScore section={section} />
+            <SeatCount seats={section.seats} />
+          </span>
+        </div>
+        {choices && (
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-foreground/70"
+          >
+            {pinned ? "Your pick" : "Change"} <ChevronDown className="h-3.5 w-3.5" />
+          </span>
+        )}
+      </div>
+      {choices && (
+        // The browser's own list: big and familiar on a phone, and it works with a keyboard.
+        <select
+          aria-label={`${code} ${kindName(section.kind).toLowerCase()}`}
+          value={pinned ? section.name : ""}
+          onChange={(e) => onPick(e.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        >
+          <option value="">Best fit (we choose)</option>
+          {options.map((o) => (
+            <option key={o.name} value={o.name}>
+              {optionText(o)}
+            </option>
+          ))}
+        </select>
+      )}
+    </li>
+  );
+}
+
+function optionText({ name, meetings, teachers, rating, seats }: Section) {
+  const seat = !seats
+    ? null
+    : seats.status === "open"
+      ? `${seats.left} left`
+      : seats.status === "closed"
+        ? "closed"
+        : seats.waiting > 0
+          ? `full, ${seats.waiting} waiting`
+          : "full";
+  const who = teachers?.length ? `${teachers[0]}${rating ? ` ${rating.toFixed(1)}★` : ""}` : null;
+  return [name, formatMeetings(meetings) || "no set time", who, seat].filter(Boolean).join(", ");
+}
+
+/** The last step happens on ACORN, so this hands over everything it asks for. */
+function Enrol({ week, crowded }: { week: Week; crowded: string[] }) {
+  const lastDay = lastDayToAdd();
+  return (
+    <div className="rounded-3xl border border-brand/30 bg-brand/[0.07] p-4 sm:p-6">
+      <h2 className="font-display text-xl font-bold tracking-tight">Now enrol on ACORN</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Copy your sections, then add each one there.
+        <span suppressHydrationWarning>{lastDay && ` The last day to add is ${lastDay}.`}</span>
+      </p>
+      {crowded.length > 0 && (
+        <p className="mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm">
+          <strong className="font-semibold">
+            {joinWords(crowded)} {crowded.length === 1 ? "has" : "have"} no seats right now.
+          </strong>{" "}
+          Check ACORN for a waitlist, and have a backup.
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void copyText(asText(week), "Sections copied. Paste them anywhere.")}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-primary-foreground transition hover:bg-brand-glow"
+        >
+          <Copy aria-hidden="true" className="h-4 w-4" /> Copy my sections
+        </button>
+        <a
+          href={UTM_LINKS.acorn}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-sm font-semibold transition hover:border-brand/50"
+        >
+          Open ACORN <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -277,7 +483,7 @@ function Suggestion({ course, onAdded }: { course: Course; onAdded: () => void }
         type="button"
         onClick={() => void toggleSaved().then((added) => added && onAdded())}
         disabled={saving}
-        aria-label={`Add ${course.code} to shortlist`}
+        aria-label={`Add ${course.code} to your plan`}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/5 transition hover:border-brand/60 hover:bg-brand/20"
       >
         <Plus className="h-4 w-4" />

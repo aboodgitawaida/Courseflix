@@ -126,9 +126,7 @@ function SettingsPage() {
     try {
       await update.mutateAsync({ is_private: !profile.is_private });
       play("toggle");
-      toast.success(
-        profile.is_private ? "Your shortlist is public now" : "Your shortlist is private now",
-      );
+      toast.success(profile.is_private ? "Your plan is public now" : "Your plan is private now");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update privacy");
     }
@@ -143,7 +141,7 @@ function SettingsPage() {
 
   async function removeAccount() {
     const typed = window.prompt(
-      "This permanently deletes your account, reviews, shortlist and friends. Type DELETE to confirm.",
+      "This permanently deletes your account, reviews, plan and friends. Type DELETE to confirm.",
     );
     if (typed !== "DELETE") return;
     setDeleting(true);
@@ -174,7 +172,7 @@ function SettingsPage() {
           </span>
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Your profile, how Courseflix looks and sounds, and who can see your shortlist.
+          Your profile, how Courseflix looks and sounds, and who can see your plan.
         </p>
 
         {!signedIn && (
@@ -233,7 +231,7 @@ function SettingsPage() {
               <section id="profile" className="scroll-mt-28 rounded-3xl glass p-6">
                 <SectionHeading
                   title="Profile"
-                  hint="How you show up to friends and on your shared shortlist."
+                  hint="How you show up to friends and on your shared plan."
                 />
                 <div className="mt-5 flex items-center gap-4">
                   <img
@@ -419,14 +417,14 @@ function SettingsPage() {
               </section>
 
               <section id="privacy" className="scroll-mt-28 rounded-3xl glass p-6">
-                <SectionHeading title="Privacy" hint="Control who can see your shortlist." />
+                <SectionHeading title="Privacy" hint="Control who can see your plan." />
                 <ToggleRow
                   className="mt-5"
                   label="Private account"
                   description={
                     profile.is_private
-                      ? "Only friends can see your shortlist"
-                      : "Anyone signed in can see your shortlist"
+                      ? "Only friends can see your plan"
+                      : "Anyone signed in can see your plan"
                   }
                   on={profile.is_private}
                   disabled={update.isPending}

@@ -4,6 +4,7 @@ import { ArrowRight, Check, Copy, ExternalLink, GitCompare, Plus, Star } from "l
 import { CourseFacts } from "@/components/CourseFacts";
 import { TermFact } from "@/components/CourseGlance";
 import { PrereqTree } from "@/components/PrereqTree";
+import { ReadyCheck } from "@/components/ReadyCheck";
 import { RarityFx, RedditSays } from "@/components/RarityFx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCoursePeople } from "@/hooks/use-course-people";
@@ -162,6 +163,7 @@ function Preview({ course, onClose }: { course: Course; onClose: () => void }) {
 
           <div>
             <h3 className="mb-3 font-display text-lg font-bold">Before and after</h3>
+            <ReadyCheck code={course.code} />
             <PrereqTree code={course.code} />
           </div>
 
@@ -186,7 +188,7 @@ function Preview({ course, onClose }: { course: Course; onClose: () => void }) {
           className={`shine inline-flex min-h-12 flex-[1.35] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-brand/30 transition hover:bg-brand-glow active:scale-[0.98] sm:flex-none sm:px-6 ${FOCUS}`}
         >
           {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-          {saved ? "In your shortlist" : "Add to shortlist"}
+          {saved ? "In your plan" : "Add to my plan"}
         </button>
         <Link
           to="/course/$code"
